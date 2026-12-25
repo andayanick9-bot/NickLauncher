@@ -2020,6 +2020,13 @@
     <!-- Summary of the Java runtime item in the Game settings tab -->
     <string name="settings_game_java_runtime_summary">Specify the default Java environment to use</string>
     <!-- Slider title in the Game tab and version settings for the memory given to the game -->
+    <string name="settings_game_performance_title">Performance Profile</string>
+    <string name="settings_game_performance_summary">Sets memory and game resolution for your device. Per-version memory settings still take priority.</string>
+    <string name="settings_game_performance_custom">Custom</string>
+    <string name="settings_game_performance_auto">Auto</string>
+    <string name="settings_game_performance_low">Low-end</string>
+    <string name="settings_game_performance_balanced">Balanced</string>
+    <string name="settings_game_performance_high">High performance</string>
     <string name="settings_game_java_memory_title">Memory Allocation</string>
     <!-- Summary of the memory allocation slider in the Game settings tab -->
     <string name="settings_game_java_memory_summary">Adjust Minecraft\'s memory usage</string>

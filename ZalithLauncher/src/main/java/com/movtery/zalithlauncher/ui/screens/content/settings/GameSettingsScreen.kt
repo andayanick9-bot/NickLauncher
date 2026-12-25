@@ -44,6 +44,8 @@ import com.movtery.zalithlauncher.game.plugin.natives.NativePluginManager
 import com.movtery.zalithlauncher.path.URL_CLOUD_NATIVE_LIB_PLUGINS
 import com.movtery.zalithlauncher.path.URL_GITHUB_NATIVE_LIB_PLUGINS
 import com.movtery.zalithlauncher.setting.GameSettings
+import com.movtery.zalithlauncher.setting.PerformanceChoice
+import com.movtery.zalithlauncher.setting.applyPerformanceChoice
 import com.movtery.zalithlauncher.setting.unit.floatRange
 import com.movtery.zalithlauncher.setting.unit.min
 import com.movtery.zalithlauncher.ui.base.BaseScreen
@@ -55,6 +57,7 @@ import com.movtery.zalithlauncher.ui.screens.NormalNavKey
 import com.movtery.zalithlauncher.ui.screens.TitledNavKey
 import com.movtery.zalithlauncher.ui.screens.content.elements.MemoryPreview
 import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.CardPosition
+import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.EnumSettingsCard
 import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.IntSliderSettingsCard
 import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.ListSettingsCard
 import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.SettingsCard
@@ -207,6 +210,29 @@ fun GameSettingsScreen(
                             }
                         )
                     }
+
+                    val context = LocalContext.current
+                    EnumSettingsCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        position = CardPosition.Middle,
+                        value = GameSettings.performanceChoice.state,
+                        entries = PerformanceChoice.entries,
+                        title = stringResource(R.string.settings_game_performance_title),
+                        summary = stringResource(R.string.settings_game_performance_summary),
+                        getRadioText = { choice ->
+                            stringResource(
+                                when (choice) {
+                                    PerformanceChoice.CUSTOM -> R.string.settings_game_performance_custom
+                                    PerformanceChoice.AUTO -> R.string.settings_game_performance_auto
+                                    PerformanceChoice.LOW_END -> R.string.settings_game_performance_low
+                                    PerformanceChoice.BALANCED -> R.string.settings_game_performance_balanced
+                                    PerformanceChoice.HIGH_PERFORMANCE -> R.string.settings_game_performance_high
+                                }
+                            )
+                        },
+                        getRadioEnable = { true },
+                        onRadioClick = { applyPerformanceChoice(context, it) }
+                    )
 
                     IntSliderSettingsCard(
                         modifier = Modifier.fillMaxWidth(),

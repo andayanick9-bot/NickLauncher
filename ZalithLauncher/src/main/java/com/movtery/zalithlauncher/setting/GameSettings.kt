@@ -52,6 +52,11 @@ object GameSettings : SettingsRegistry() {
     val ramAllocation = intSetting("ramAllocation", null, min = 256)
 
     /**
+     * Performance profile chosen by the user
+     */
+    val performanceChoice = enumSetting("performanceChoice", PerformanceChoice.CUSTOM)
+
+    /**
      * 自定义Jvm启动参数
      */
     val jvmArgs = stringSetting("jvmArgs", "")
