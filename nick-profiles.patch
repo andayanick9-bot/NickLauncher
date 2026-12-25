@@ -1,0 +1,185 @@
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/setting/GameSettings.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/setting/GameSettings.kt
+index 5964f27..51a1e31 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/setting/GameSettings.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/setting/GameSettings.kt
+@@ -51,6 +51,11 @@ object GameSettings : SettingsRegistry() {
+      */
+     val ramAllocation = intSetting("ramAllocation", null, min = 256)
+ 
++    /**
++     * Performance profile chosen by the user
++     */
++    val performanceChoice = enumSetting("performanceChoice", PerformanceChoice.CUSTOM)
++
+     /**
+      * 自定义Jvm启动参数
+      */
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/setting/PerformanceProfiles.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/setting/PerformanceProfiles.kt
+new file mode 100644
+index 0000000..855ef02
+--- /dev/null
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/setting/PerformanceProfiles.kt
+@@ -0,0 +1,33 @@
++package com.movtery.zalithlauncher.setting
++
++import android.content.Context
++import com.movtery.zalithlauncher.utils.device.Architecture
++import com.movtery.zalithlauncher.utils.platform.bytesToMB
++import com.movtery.zalithlauncher.utils.platform.getFreeMemory
++import com.movtery.zalithlauncher.utils.platform.getMaxMemoryForSettings
++import com.movtery.zalithlauncher.utils.platform.getTotalMemory
++import nick.performance.DeviceProfiler
++
++/** Choices shown in the game settings. CUSTOM keeps whatever the user set by hand. */
++enum class PerformanceChoice { CUSTOM, AUTO, LOW_END, BALANCED, HIGH_PERFORMANCE }
++
++/** Saves the choice, then writes its memory and resolution to the global settings. */
++fun applyPerformanceChoice(context: Context, choice: PerformanceChoice) {
++    GameSettings.performanceChoice.save(choice)
++    val override = when (choice) {
++        PerformanceChoice.CUSTOM -> return
++        PerformanceChoice.AUTO -> null
++        PerformanceChoice.LOW_END -> DeviceProfiler.Profile.LOW_END
++        PerformanceChoice.BALANCED -> DeviceProfiler.Profile.BALANCED
++        PerformanceChoice.HIGH_PERFORMANCE -> DeviceProfiler.Profile.HIGH_PERFORMANCE
++    }
++    val settings = DeviceProfiler.recommend(
++        getTotalMemory(context).bytesToMB().toInt(),
++        getFreeMemory(context).bytesToMB().toInt(),
++        Runtime.getRuntime().availableProcessors(),
++        Architecture.is64BitsDevice,
++        override
++    )
++    GameSettings.ramAllocation.save(minOf(settings.heapMb, getMaxMemoryForSettings(context)))
++    RendererSettings.resolutionRatio.save(settings.renderScalePercent)
++}
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/settings/GameSettingsScreen.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/settings/GameSettingsScreen.kt
+index 914f663..e548fb5 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/settings/GameSettingsScreen.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/settings/GameSettingsScreen.kt
+@@ -44,6 +44,8 @@ import com.movtery.zalithlauncher.game.plugin.natives.NativePluginManager
+ import com.movtery.zalithlauncher.path.URL_CLOUD_NATIVE_LIB_PLUGINS
+ import com.movtery.zalithlauncher.path.URL_GITHUB_NATIVE_LIB_PLUGINS
+ import com.movtery.zalithlauncher.setting.GameSettings
++import com.movtery.zalithlauncher.setting.PerformanceChoice
++import com.movtery.zalithlauncher.setting.applyPerformanceChoice
+ import com.movtery.zalithlauncher.setting.unit.floatRange
+ import com.movtery.zalithlauncher.setting.unit.min
+ import com.movtery.zalithlauncher.ui.base.BaseScreen
+@@ -55,6 +57,7 @@ import com.movtery.zalithlauncher.ui.screens.NormalNavKey
+ import com.movtery.zalithlauncher.ui.screens.TitledNavKey
+ import com.movtery.zalithlauncher.ui.screens.content.elements.MemoryPreview
+ import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.CardPosition
++import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.EnumSettingsCard
+ import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.IntSliderSettingsCard
+ import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.ListSettingsCard
+ import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.SettingsCard
+@@ -208,6 +211,29 @@ fun GameSettingsScreen(
+                         )
+                     }
+ 
++                    val context = LocalContext.current
++                    EnumSettingsCard(
++                        modifier = Modifier.fillMaxWidth(),
++                        position = CardPosition.Middle,
++                        value = GameSettings.performanceChoice.state,
++                        entries = PerformanceChoice.entries,
++                        title = stringResource(R.string.settings_game_performance_title),
++                        summary = stringResource(R.string.settings_game_performance_summary),
++                        getRadioText = { choice ->
++                            stringResource(
++                                when (choice) {
++                                    PerformanceChoice.CUSTOM -> R.string.settings_game_performance_custom
++                                    PerformanceChoice.AUTO -> R.string.settings_game_performance_auto
++                                    PerformanceChoice.LOW_END -> R.string.settings_game_performance_low
++                                    PerformanceChoice.BALANCED -> R.string.settings_game_performance_balanced
++                                    PerformanceChoice.HIGH_PERFORMANCE -> R.string.settings_game_performance_high
++                                }
++                            )
++                        },
++                        getRadioEnable = { true },
++                        onRadioClick = { applyPerformanceChoice(context, it) }
++                    )
++
+                     IntSliderSettingsCard(
+                         modifier = Modifier.fillMaxWidth(),
+                         position = CardPosition.Middle,
+diff --git a/ZalithLauncher/src/main/java/nick/performance/DeviceProfiler.java b/ZalithLauncher/src/main/java/nick/performance/DeviceProfiler.java
+new file mode 100644
+index 0000000..c1d3b4c
+--- /dev/null
++++ b/ZalithLauncher/src/main/java/nick/performance/DeviceProfiler.java
+@@ -0,0 +1,55 @@
++package nick.performance;
++
++/** Picks safe default settings from device specs. No Android imports, so it can be tested on any JVM. */
++public final class DeviceProfiler {
++    public enum Profile { LOW_END, BALANCED, HIGH_PERFORMANCE }
++
++    public static final class Settings {
++        public final Profile profile;
++        public final int heapMb;
++        public final int renderScalePercent;
++        public final boolean uiAnimations;
++
++        Settings(Profile profile, int heapMb, int renderScalePercent, boolean uiAnimations) {
++            this.profile = profile;
++            this.heapMb = heapMb;
++            this.renderScalePercent = renderScalePercent;
++            this.uiAnimations = uiAnimations;
++        }
++    }
++
++    private static final int MIN_HEAP_MB = 512;
++
++    private DeviceProfiler() {}
++
++    /** totalRamMb is what Android reports, which is lower than the advertised size. */
++    public static Profile detect(int totalRamMb, int cpuCores, boolean is64Bit) {
++        if (!is64Bit || totalRamMb < 4608 || cpuCores < 6) return Profile.LOW_END;
++        if (totalRamMb >= 10240 && cpuCores >= 8) return Profile.HIGH_PERFORMANCE;
++        return Profile.BALANCED;
++    }
++
++    /**
++     * @param override the user's chosen profile, or null for automatic
++     * @param availableRamMb free RAM right now
++     */
++    public static Settings recommend(int totalRamMb, int availableRamMb, int cpuCores,
++                                     boolean is64Bit, Profile override) {
++        if (totalRamMb <= 0 || availableRamMb < 0 || cpuCores <= 0) {
++            throw new IllegalArgumentException("Invalid device specs");
++        }
++        Profile p = override != null ? override : detect(totalRamMb, cpuCores, is64Bit);
++        int share, cap, scale;
++        switch (p) {
++            case LOW_END:  share = 35; cap = 1536; scale = 70;  break;
++            case BALANCED: share = 40; cap = 3072; scale = 85;  break;
++            default:       share = 40; cap = 4096; scale = 100; break;
++        }
++        int heap = Math.min((int) ((long) totalRamMb * share / 100), cap);
++        // Leave room for Android and native memory: at most 75% of what is free now.
++        heap = Math.min(heap, (int) ((long) availableRamMb * 75 / 100));
++        if (!is64Bit) heap = Math.min(heap, 1024); // 32-bit address space is limited
++        heap = Math.max(MIN_HEAP_MB, heap / 64 * 64);
++        return new Settings(p, heap, scale, p != Profile.LOW_END);
++    }
++}
+diff --git a/ZalithLauncher/src/main/res/values/strings.xml b/ZalithLauncher/src/main/res/values/strings.xml
+index 38783dd..bb63360 100644
+--- a/ZalithLauncher/src/main/res/values/strings.xml
++++ b/ZalithLauncher/src/main/res/values/strings.xml
+@@ -2020,6 +2020,13 @@
+     <!-- Summary of the Java runtime item in the Game settings tab -->
+     <string name="settings_game_java_runtime_summary">Specify the default Java environment to use</string>
+     <!-- Slider title in the Game tab and version settings for the memory given to the game -->
++    <string name="settings_game_performance_title">Performance Profile</string>
++    <string name="settings_game_performance_summary">Sets memory and game resolution for your device. Per-version memory settings still take priority.</string>
++    <string name="settings_game_performance_custom">Custom</string>
++    <string name="settings_game_performance_auto">Auto</string>
++    <string name="settings_game_performance_low">Low-end</string>
++    <string name="settings_game_performance_balanced">Balanced</string>
++    <string name="settings_game_performance_high">High performance</string>
+     <string name="settings_game_java_memory_title">Memory Allocation</string>
+     <!-- Summary of the memory allocation slider in the Game settings tab -->
+     <string name="settings_game_java_memory_summary">Adjust Minecraft\'s memory usage</string>
