@@ -3,32 +3,53 @@ name: Nick Launcher Debug Build
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           submodules: recursive
 
-      - uses: actions/setup-java@v4
+      - name: Apply Nick Launcher changes
+        run: |
+          if [ -f nick-profiles.patch ]; then
+            git apply nick-profiles.patch
+            rm nick-profiles.patch
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "Add performance profiles"
+            git push
+          fi
+
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: Setup Rust for Android
-        run: |
-          rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
-          cargo install cargo-ndk --locked
+      - uses: gradle/actions/setup-gradle@v5
 
-      - name: Build debug APK
+      - name: Setup Android NDK
+        run: |
+          ndk=$(ls -d "$ANDROID_HOME"/ndk/* 2>/dev/null | sort -V | tail -1)
+          if [ -z "$ndk" ] || [ ! -f "$ndk/source.properties" ]; then
+            sdkmanager --install "ndk;27.0.12077973"
+            ndk=$(ls -d "$ANDROID_HOME"/ndk/* | sort -V | tail -1)
+          fi
+          echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
+
+      - name: Build debug APK (arm64)
         run: |
           chmod +x gradlew
-          ./gradlew ZalithLauncher:assembleDebug --no-daemon --stacktrace
+          ./gradlew ZalithLauncher:assembleDebug -Darch=arm64 --stacktrace
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
-          name: nick-launcher-debug
-          path: ZalithLauncher/build/outputs/apk/**/*.apk
+          name: nick-launcher-debug-arm64
+          path: ZalithLauncher/build/outputs/apk/debug/*.apk
           if-no-files-found: error
