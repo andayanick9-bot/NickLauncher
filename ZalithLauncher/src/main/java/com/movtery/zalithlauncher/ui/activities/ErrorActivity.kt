@@ -47,6 +47,7 @@ import com.movtery.zalithlauncher.utils.network.openLink
 import com.movtery.zalithlauncher.utils.string.throwableToString
 import com.movtery.zalithlauncher.viewmodel.LogsUploadViewModel
 import dagger.hilt.android.AndroidEntryPoint
+import nick.crash.CrashAnalyzer
 import kotlinx.parcelize.Parcelize
 import java.io.File
 
@@ -100,7 +101,7 @@ class ErrorActivity : BaseAppCompatActivity() {
                 val jvmCrash = extras.getParcelableSafely(BUNDLE_JVM_CRASH, JvmCrash::class.java) ?: return runFinish()
                 val messageResId = if (jvmCrash.isSignal) R.string.crash_singnal_message else R.string.crash_exit_message
                 val message = getString(messageResId, jvmCrash.code)
-                val messageBody = getString(R.string.crash_exit_note)
+                val messageBody = describeCauses(File(jvmCrash.logPath)) + getString(R.string.crash_exit_note)
                 ErrorMessage(
                     message = message,
                     messageBody = messageBody,
@@ -179,6 +180,25 @@ class ErrorActivity : BaseAppCompatActivity() {
                     }
                 }
             }
+        }
+    }
+
+    /** Text listing the likely causes found in the log, or a note that none were recognised. */
+    private fun describeCauses(logFile: File): String {
+        val findings = CrashAnalyzer.analyze(logFile)
+        if (findings.isEmpty()) return getString(R.string.nick_crash_none) + "\n\n"
+        return findings.joinToString(separator = "") { finding ->
+            val advice = when (finding.cause) {
+                CrashAnalyzer.Cause.OUT_OF_MEMORY -> R.string.nick_crash_out_of_memory
+                CrashAnalyzer.Cause.HEAP_TOO_LARGE -> R.string.nick_crash_heap_too_large
+                CrashAnalyzer.Cause.WRONG_JAVA -> R.string.nick_crash_wrong_java
+                CrashAnalyzer.Cause.MISSING_DEPENDENCY -> R.string.nick_crash_missing_dependency
+                CrashAnalyzer.Cause.DUPLICATE_MODS -> R.string.nick_crash_duplicate_mods
+                CrashAnalyzer.Cause.INCOMPATIBLE_MODS -> R.string.nick_crash_incompatible_mods
+                CrashAnalyzer.Cause.MIXIN_FAILURE -> R.string.nick_crash_mixin
+                CrashAnalyzer.Cause.GRAPHICS -> R.string.nick_crash_graphics
+            }
+            getString(advice) + "\n> " + finding.evidence + "\n\n"
         }
     }
 
