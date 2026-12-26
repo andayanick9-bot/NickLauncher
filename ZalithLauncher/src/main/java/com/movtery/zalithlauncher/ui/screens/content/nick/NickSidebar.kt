@@ -1,12 +1,10 @@
 package com.movtery.zalithlauncher.ui.screens.content.nick
 
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.height
-import androidx.compose.ui.unit.Dp
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -14,8 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -53,7 +49,8 @@ fun NickSidebar(
     val setting = (key as? NestedNavKey.Settings)?.currentKey
 
     val expanded = onHome && LocalConfiguration.current.screenWidthDp >= 720
-    val width by animateDpAsState(if (expanded) 156.dp else 56.dp, label = "nickSidebarWidth")
+    //no width animation: it would re-lay out the whole page next to it on every frame
+    val width = if (expanded) 156.dp else 56.dp
 
     BackgroundCard(
         modifier = modifier
@@ -62,62 +59,55 @@ fun NickSidebar(
             .fillMaxHeight(),
         shape = MaterialTheme.shapes.large
     ) {
-        BoxWithConstraints {
-            //share the height between the nine entries; scroll only on very short screens
-            val itemHeight = ((maxHeight - 24.dp) / 9).coerceIn(30.dp, 44.dp)
-            Column(
-                modifier = Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(4.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                NickNavItem(R.drawable.ic_home_filled, R.string.nick_nav_home, onHome, expanded, itemHeight, navigator::home)
-                NickNavItem(
-                    R.drawable.ic_dashboard_outlined, R.string.nick_nav_library,
-                    key is NormalNavKey.VersionsManager, expanded, itemHeight, navigator::library
-                )
-                NickNavItem(
-                    R.drawable.ic_extension_outlined, R.string.nick_nav_mods,
-                    manager is NormalNavKey.Versions.ModsManager, expanded, itemHeight, navigator::mods
-                )
-                NickNavItem(
-                    R.drawable.ic_package_2_outlined, R.string.nick_nav_modpacks,
-                    download is NestedNavKey.DownloadModPack, expanded, itemHeight, navigator::modpacks
-                )
-                NickNavItem(
-                    R.drawable.ic_format_paint_outlined, R.string.nick_nav_resource_packs,
-                    manager is NormalNavKey.Versions.ResourcePackManager, expanded, itemHeight, navigator::resourcePacks
-                )
-                NickNavItem(
-                    R.drawable.ic_lightbulb, R.string.nick_nav_shaders,
-                    manager is NormalNavKey.Versions.ShadersManager, expanded, itemHeight, navigator::shaders
-                )
-                NickNavItem(
-                    R.drawable.ic_videogame_asset_outlined, R.string.nick_nav_controls,
-                    setting is NormalNavKey.Settings.ControlManager, expanded, itemHeight, navigator::controls
-                )
-                NickNavItem(
-                    R.drawable.ic_download_2_filled, R.string.nick_nav_downloads,
-                    key is NestedNavKey.Download && download !is NestedNavKey.DownloadModPack,
-                    expanded, itemHeight, navigator::downloads
-                )
-                NickNavItem(
-                    R.drawable.ic_settings_filled, R.string.nick_nav_settings,
-                    key is NestedNavKey.Settings && setting !is NormalNavKey.Settings.ControlManager,
-                    expanded, itemHeight, navigator::settings
-                )
-            }
+        Column(
+            modifier = Modifier.padding(4.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            NickNavItem(R.drawable.ic_home_filled, R.string.nick_nav_home, onHome, expanded, navigator::home)
+            NickNavItem(
+                R.drawable.ic_dashboard_outlined, R.string.nick_nav_library,
+                key is NormalNavKey.VersionsManager, expanded, navigator::library
+            )
+            NickNavItem(
+                R.drawable.ic_extension_outlined, R.string.nick_nav_mods,
+                manager is NormalNavKey.Versions.ModsManager, expanded, navigator::mods
+            )
+            NickNavItem(
+                R.drawable.ic_package_2_outlined, R.string.nick_nav_modpacks,
+                download is NestedNavKey.DownloadModPack, expanded, navigator::modpacks
+            )
+            NickNavItem(
+                R.drawable.ic_format_paint_outlined, R.string.nick_nav_resource_packs,
+                manager is NormalNavKey.Versions.ResourcePackManager, expanded, navigator::resourcePacks
+            )
+            NickNavItem(
+                R.drawable.ic_lightbulb, R.string.nick_nav_shaders,
+                manager is NormalNavKey.Versions.ShadersManager, expanded, navigator::shaders
+            )
+            NickNavItem(
+                R.drawable.ic_videogame_asset_outlined, R.string.nick_nav_controls,
+                setting is NormalNavKey.Settings.ControlManager, expanded, navigator::controls
+            )
+            NickNavItem(
+                R.drawable.ic_download_2_filled, R.string.nick_nav_downloads,
+                key is NestedNavKey.Download && download !is NestedNavKey.DownloadModPack,
+                expanded, navigator::downloads
+            )
+            NickNavItem(
+                R.drawable.ic_settings_filled, R.string.nick_nav_settings,
+                key is NestedNavKey.Settings && setting !is NormalNavKey.Settings.ControlManager,
+                expanded, navigator::settings
+            )
         }
     }
 }
 
 @Composable
-private fun NickNavItem(
+private fun ColumnScope.NickNavItem(
     icon: Int,
     label: Int,
     selected: Boolean,
     expanded: Boolean,
-    height: Dp,
     onClick: () -> Unit
 ) {
     val accent = MaterialTheme.colorScheme.primary
@@ -127,7 +117,11 @@ private fun NickNavItem(
     )
     Surface(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().height(height),
+        //equal share of the height, at most 44dp, so all entries fit
+        modifier = Modifier
+            .fillMaxWidth()
+            .weight(1f, fill = false)
+            .height(44.dp),
         shape = MaterialTheme.shapes.medium,
         color = container,
         contentColor = if (selected) accent else MaterialTheme.colorScheme.onSurface

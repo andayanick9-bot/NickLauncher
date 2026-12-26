@@ -254,14 +254,7 @@ android {
             )
         }
         debug {
-            //Nick Launcher: the CI builds this type, so make it run like a release build
-            isDebuggable = false
-            isMinifyEnabled = true
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro",
-                "proguard-nick.pro"
-            )
+            isMinifyEnabled = false
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
             signingConfig = signingConfigs.getByName("debugBuild")
