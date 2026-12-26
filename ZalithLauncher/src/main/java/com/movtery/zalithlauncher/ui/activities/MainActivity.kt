@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.activities
 
+import com.movtery.zalithlauncher.nickmusic.NickMiniPlayer
 import com.movtery.zalithlauncher.setting.RendererSettings
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -361,6 +362,8 @@ class MainActivity : BaseAppCompatActivity() {
                             errorViewModel.showError(it)
                         }
                     )
+
+                    NickMiniPlayer()
 
                     //节日彩蛋效果层
                     FestivalEffects(

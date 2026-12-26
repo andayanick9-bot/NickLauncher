@@ -54,6 +54,12 @@ object GameUiSettings : SettingsRegistry() {
      */
     val menuBallOpacity = intSetting("menuBallOpacity", 100, 20..100)
 
+    /** Floating music mini player over the game. */
+    val showMusicPlayer = boolSetting("nickShowMusicPlayer", true)
+
+    /** Position of the music mini player, shared by the launcher and the game. */
+    val musicPlayerPos = offsetSetting("nickMusicPlayerPos", Offset(160f, 5000f))
+
     /** Size of the floating FPS / menu ball, in percent. */
     val menuBallScale = intSetting("menuBallScale", 100, 60..200)
 

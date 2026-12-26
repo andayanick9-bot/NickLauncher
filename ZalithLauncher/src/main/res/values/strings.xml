@@ -3341,5 +3341,23 @@
     <string name="nick_music_repeat" translatable="false">Repeat</string>
     <string name="nick_music_close" translatable="false">Close</string>
     <string name="nick_music_error" translatable="false">Could not play that file.</string>
+    <string name="nick_music_songs" translatable="false">Songs</string>
+    <string name="nick_music_favorites" translatable="false">Favorites</string>
+    <string name="nick_music_playlists" translatable="false">Playlists</string>
+    <string name="nick_music_radio" translatable="false">World radio</string>
+    <string name="nick_music_no_favorites" translatable="false">Tap ♡ on a song or station to keep it here.</string>
+    <string name="nick_music_playlist_name" translatable="false">Playlist name</string>
+    <string name="nick_music_create" translatable="false">Create</string>
+    <string name="nick_music_playlist_empty" translatable="false">Add songs with the + button in Songs.</string>
+    <string name="nick_music_add_to_playlist" translatable="false">Add to playlist</string>
+    <string name="nick_music_station_name" translatable="false">Station name</string>
+    <string name="nick_music_search" translatable="false">Search</string>
+    <string name="nick_music_searching" translatable="false">Searching…</string>
+    <string name="nick_music_no_results" translatable="false">No stations found.</string>
+    <string name="nick_music_radio_failed" translatable="false">Could not reach the radio directory. Check your internet.</string>
+    <string name="nick_music_radio_hint" translatable="false">Pick a country or genre, then Search. Stations come from radio-browser.info.</string>
+    <string name="nick_music_volume" translatable="false">Volume</string>
+    <string name="nick_music_nothing" translatable="false">Nothing playing</string>
+    <string name="nick_music_in_game" translatable="false">Music mini player</string>
     <string name="nick_back_home" translatable="false">Glass home</string>
 </resources>

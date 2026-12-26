@@ -322,6 +322,17 @@ private fun GameActionContent(
                 enabled = GameUiSettings.showMenuBall.state
             )
         }
+        // Floating music player
+        item {
+            MenuSwitchButton(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(R.string.nick_music_in_game),
+                switch = GameUiSettings.showMusicPlayer.state,
+                onSwitch = { GameUiSettings.showMusicPlayer.save(it) },
+                color = color,
+                contentColor = contentColor,
+            )
+        }
         // FPS / menu ball size
         item {
             MenuSliderLayout(

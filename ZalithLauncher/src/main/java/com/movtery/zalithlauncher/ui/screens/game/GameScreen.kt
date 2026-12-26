@@ -18,6 +18,9 @@
 
 package com.movtery.zalithlauncher.ui.screens.game
 
+import com.movtery.zalithlauncher.nickmusic.NickMusic
+import com.movtery.zalithlauncher.nickmusic.NickMiniPlayer
+import com.movtery.zalithlauncher.nickmusic.NickLibrary
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -862,6 +865,16 @@ fun GameScreen(
                 )
             }
         }
+    }
+
+    val showMusic = GameUiSettings.showMusicPlayer.state
+    LaunchedEffect(showMusic) {
+        //only bind the music service for players who have added music
+        NickLibrary.load(context)
+        if (showMusic && NickLibrary.tracks.isNotEmpty()) NickMusic.connect(context)
+    }
+    if (showMusic && !viewModel.isEditingLayout) {
+        NickMiniPlayer()
     }
 
     LaunchedEffect(Unit) {
