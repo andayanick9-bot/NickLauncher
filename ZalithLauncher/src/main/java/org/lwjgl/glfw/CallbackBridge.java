@@ -254,7 +254,14 @@ public class CallbackBridge {
         CallbackBridge.sendMouseKeycode(button, CallbackBridge.getCurrentMods(), status);
     }
 
+    /** Presses since the Nick CPS counter last read them: left, right. */
+    public static final java.util.concurrent.atomic.AtomicInteger nickLeftClicks = new java.util.concurrent.atomic.AtomicInteger();
+    public static final java.util.concurrent.atomic.AtomicInteger nickRightClicks = new java.util.concurrent.atomic.AtomicInteger();
+
     public static void sendMouseKeycode(int button, int modifiers, boolean isDown) {
+        //GLFW numbers: 0 is the left button, 1 the right one
+        if (isDown && button == 0) nickLeftClicks.incrementAndGet();
+        if (isDown && button == 1) nickRightClicks.incrementAndGet();
         // if (isGrabbing()) DEBUG_STRING.append("MouseGrabStrace: " + android.util.Log.getStackTraceString(new Throwable()) + "\n");
         nativeSendMouseButton(button, isDown ? 1 : 0, modifiers);
         // SDL 输入双路（按键状态累积后一次性上报，SDL 需要 MotionEvent.getButtonState()）

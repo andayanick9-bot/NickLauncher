@@ -54,6 +54,14 @@ object GameUiSettings : SettingsRegistry() {
      */
     val menuBallOpacity = intSetting("menuBallOpacity", 100, 20..100)
 
+    /** Nick HUD widgets over the game, each draggable. */
+    val hudCps = boolSetting("nickHudCps", false)
+    val hudClock = boolSetting("nickHudClock", false)
+    val hudSession = boolSetting("nickHudSession", false)
+    val hudCpsPos = offsetSetting("nickHudCpsPos", Offset(40f, 200f))
+    val hudClockPos = offsetSetting("nickHudClockPos", Offset(40f, 300f))
+    val hudSessionPos = offsetSetting("nickHudSessionPos", Offset(40f, 400f))
+
     /** Floating music mini player over the game. */
     val showMusicPlayer = boolSetting("nickShowMusicPlayer", true)
 

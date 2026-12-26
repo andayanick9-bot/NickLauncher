@@ -1,5 +1,7 @@
 package com.movtery.zalithlauncher.ui.screens.content.nick
 
+import com.movtery.zalithlauncher.game.download.addon.platform.PlatformClasses
+import com.movtery.zalithlauncher.game.download.addon.platform.Platform
 import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.ui.screens.NestedNavKey
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
@@ -60,6 +62,15 @@ class NickNavigator(
     fun background() {
         model.settingsScreen.clearWith(NormalNavKey.Settings.Launcher)
         settings()
+    }
+
+    /** Opens a mod's download page, where the user picks a version and installs it. */
+    fun modrinthMod(projectId: String) {
+        leaveVersionScreens()
+        model.mainScreen.removeAndNavigateTo(
+            NestedNavKey.AddonInfo::class,
+            NestedNavKey.AddonInfo(Platform.MODRINTH, projectId, PlatformClasses.MOD)
+        )
     }
 
     fun controls() {

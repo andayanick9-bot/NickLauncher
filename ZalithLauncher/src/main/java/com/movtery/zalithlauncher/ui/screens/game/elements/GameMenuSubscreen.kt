@@ -322,6 +322,36 @@ private fun GameActionContent(
                 enabled = GameUiSettings.showMenuBall.state
             )
         }
+        item {
+            MenuSwitchButton(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(R.string.nick_hud_cps),
+                switch = GameUiSettings.hudCps.state,
+                onSwitch = { GameUiSettings.hudCps.save(it) },
+                color = color,
+                contentColor = contentColor,
+            )
+        }
+        item {
+            MenuSwitchButton(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(R.string.nick_hud_clock),
+                switch = GameUiSettings.hudClock.state,
+                onSwitch = { GameUiSettings.hudClock.save(it) },
+                color = color,
+                contentColor = contentColor,
+            )
+        }
+        item {
+            MenuSwitchButton(
+                modifier = Modifier.fillMaxWidth(),
+                text = stringResource(R.string.nick_hud_session),
+                switch = GameUiSettings.hudSession.state,
+                onSwitch = { GameUiSettings.hudSession.save(it) },
+                color = color,
+                contentColor = contentColor,
+            )
+        }
         // Floating music player
         item {
             MenuSwitchButton(

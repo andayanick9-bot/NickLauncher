@@ -3378,5 +3378,11 @@
     <string name="nick_theme_save" translatable="false">Save current look</string>
     <string name="nick_theme_dates" translatable="false">Season dates</string>
     <string name="nick_theme_dates_hint" translatable="false">MM-DD:MM-DD. Leave empty for the default. Easter is calculated.</string>
+    <string name="nick_nav_client" translatable="false">Client mods</string>
+    <string name="nick_hud_cps" translatable="false">Nick HUD: CPS counter</string>
+    <string name="nick_hud_clock" translatable="false">Nick HUD: clock</string>
+    <string name="nick_hud_session" translatable="false">Nick HUD: play time</string>
+    <string name="nick_client_hint" translatable="false">Real mods from Modrinth for Fabric. Tap one, pick the file that matches your game version, then install. Some servers ban zoom or freelook style mods, so check their rules.</string>
+    <string name="nick_client_close" translatable="false">Close</string>
     <string name="nick_back_home" translatable="false">Glass home</string>
 </resources>

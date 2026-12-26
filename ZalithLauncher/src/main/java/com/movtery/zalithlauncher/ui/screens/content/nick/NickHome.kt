@@ -75,6 +75,7 @@ fun NickHome(
     val navigator = NickNavigator(backStackViewModel, version)
     var showMusic by rememberSaveable { mutableStateOf(false) }
     var showThemes by rememberSaveable { mutableStateOf(false) }
+    var showClient by rememberSaveable { mutableStateOf(false) }
     val theme = NickThemes.active
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -155,6 +156,9 @@ fun NickHome(
                     NickTile(R.drawable.ic_music_note, R.string.nick_nav_music) { showMusic = true }
                     NickTile(R.drawable.ic_format_paint_outlined, R.string.nick_nav_themes) { showThemes = true }
                 }
+                Row {
+                    NickTile(R.drawable.ic_extension_outlined, R.string.nick_nav_client) { showClient = true }
+                }
                 TextButton(modifier = Modifier.align(Alignment.End), onClick = onShowCards) {
                     Text(stringResource(R.string.nick_classic), color = Color.White)
                 }
@@ -167,6 +171,15 @@ fun NickHome(
     }
     if (showThemes) {
         NickThemeGallery(onDismiss = { showThemes = false })
+    }
+    if (showClient) {
+        NickClientDialog(
+            onOpenMod = { projectId ->
+                showClient = false
+                navigator.modrinthMod(projectId)
+            },
+            onDismiss = { showClient = false }
+        )
     }
 }
 

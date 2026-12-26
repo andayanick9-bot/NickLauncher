@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.game
 
+import com.movtery.zalithlauncher.ui.screens.game.elements.NickHud
 import com.movtery.zalithlauncher.nickmusic.NickMusic
 import com.movtery.zalithlauncher.nickmusic.NickMiniPlayer
 import com.movtery.zalithlauncher.nickmusic.NickLibrary
@@ -865,6 +866,10 @@ fun GameScreen(
                 )
             }
         }
+    }
+
+    if (!viewModel.isEditingLayout) {
+        NickHud()
     }
 
     val showMusic = GameUiSettings.showMusicPlayer.state
