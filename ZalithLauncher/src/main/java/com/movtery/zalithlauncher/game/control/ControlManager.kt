@@ -83,6 +83,7 @@ object ControlManager {
             if (files.isEmpty()) {
                 unpackDefaultControl(context)
             }
+            unpackNickPresets(context)
             refresh()
         }
     }
@@ -156,8 +157,25 @@ object ControlManager {
         try {
             val file = getNewRandomFile()
             context.copyAssetFile(fileName = "default_layout.json", output = file, overwrite = false)
+            //keep this one selected, not whichever preset sorts first
+            ControlSettings.controlLayout.save(file.name)
         } catch (e: Exception) {
             Logger.warning(TAG, "Failed to unpack default control layout", e)
+        }
+    }
+
+    /** Adds each bundled Nick preset once, so a preset the user deletes stays deleted. */
+    private suspend fun unpackNickPresets(context: Context) = withContext(Dispatchers.IO) {
+        val added = context.getSharedPreferences("nick_presets", Context.MODE_PRIVATE)
+        context.assets.list("nick_layouts")?.forEach { name ->
+            if (added.getBoolean(name, false)) return@forEach
+            try {
+                val file = File(PathManager.DIR_CONTROL_LAYOUTS, name.replace(' ', '_'))
+                context.copyAssetFile(fileName = "nick_layouts/$name", output = file, overwrite = false)
+                added.edit().putBoolean(name, true).apply()
+            } catch (e: Exception) {
+                Logger.warning(TAG, "Failed to unpack Nick control preset $name", e)
+            }
         }
     }
 
