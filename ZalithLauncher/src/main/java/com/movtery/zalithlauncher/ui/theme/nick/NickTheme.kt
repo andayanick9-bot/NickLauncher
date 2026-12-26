@@ -1,6 +1,7 @@
 package com.movtery.zalithlauncher.ui.theme.nick
 
 import androidx.compose.material3.ColorScheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import com.movtery.zalithlauncher.R
@@ -84,8 +85,10 @@ data class SavedTheme(
 object NickThemes {
     /** The theme on screen: the seasonal one in automatic mode, otherwise the chosen one. */
     val active: NickTheme
-        get() {
+        @Composable get() {
             val chosen = byName(LauncherSettings.nickTheme.state)
+            //read so that editing a date range redraws the theme
+            LauncherSettings.nickSeasonRanges.state
             if (!LauncherSettings.nickAutoSeason.state) return chosen
             return seasonal(LocalDate.now()) ?: chosen
         }
@@ -93,7 +96,7 @@ object NickThemes {
     private fun byName(name: String) = NickTheme.entries.firstOrNull { it.name == name } ?: NickTheme.DEFAULT
 
     private fun customRanges(): Map<String, String> =
-        LauncherSettings.nickSeasonRanges.state.split(';')
+        LauncherSettings.nickSeasonRanges.getValue().split(';')
             .filter { '=' in it }
             .associate { it.substringBefore('=') to it.substringAfter('=') }
 
@@ -150,7 +153,12 @@ object NickThemes {
         LauncherSettings.launcherColorTheme.save(ColorThemeType.NICK_GLASS)
     }
 
-    fun saved(): List<SavedTheme> = LauncherSettings.nickSavedThemes.state.lines().mapNotNull { line ->
+    @Composable
+    fun saved(): List<SavedTheme> = read(LauncherSettings.nickSavedThemes.state)
+
+    private fun stored() = read(LauncherSettings.nickSavedThemes.getValue())
+
+    private fun read(text: String): List<SavedTheme> = text.lines().mapNotNull { line ->
         val parts = line.split('\t')
         if (parts.size != 6) return@mapNotNull null
         SavedTheme(
@@ -167,16 +175,16 @@ object NickThemes {
         )
     }
 
-    fun saveCurrent(name: String) {
+    fun saveCurrent(name: String, base: NickTheme) {
         val clean = name.replace('\t', ' ').replace('\n', ' ').trim()
         if (clean.isEmpty()) return
         val theme = SavedTheme(
-            clean, active, LauncherSettings.nickAccent.state,
-            LauncherSettings.launcherBackgroundOpacity.state,
-            LauncherSettings.backgroundBlur.state,
-            LauncherSettings.launcherFestivalEffects.state
+            clean, base, LauncherSettings.nickAccent.getValue(),
+            LauncherSettings.launcherBackgroundOpacity.getValue(),
+            LauncherSettings.backgroundBlur.getValue(),
+            LauncherSettings.launcherFestivalEffects.getValue()
         )
-        store(saved().filter { it.name != clean } + theme)
+        store(stored().filter { it.name != clean } + theme)
     }
 
     fun applySaved(theme: SavedTheme) {
@@ -187,7 +195,7 @@ object NickThemes {
         LauncherSettings.launcherFestivalEffects.save(theme.effects)
     }
 
-    fun delete(theme: SavedTheme) = store(saved().filter { it.name != theme.name })
+    fun delete(theme: SavedTheme) = store(stored().filter { it.name != theme.name })
 }
 
 /** The dark glass palette recoloured for [theme]. An [accent] of 0 keeps the theme's own. */

@@ -207,6 +207,7 @@ private fun ThemeSettings(modifier: Modifier, onDismiss: () -> Unit) {
     val backgroundViewModel = LocalBackgroundViewModel.current
     var name by remember { mutableStateOf("") }
     var showDates by remember { mutableStateOf(false) }
+    val active = NickThemes.active
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch { backgroundViewModel?.import(context, uri) }
@@ -232,7 +233,7 @@ private fun ThemeSettings(modifier: Modifier, onDismiss: () -> Unit) {
             valueRange = LauncherSettings.launcherBackgroundOpacity.floatRange,
             onValueChange = { LauncherSettings.launcherBackgroundOpacity.updateState(it.toInt()) },
             onValueChangeFinished = {
-                LauncherSettings.launcherBackgroundOpacity.save(LauncherSettings.launcherBackgroundOpacity.state)
+                LauncherSettings.launcherBackgroundOpacity.save(LauncherSettings.launcherBackgroundOpacity.getValue())
             }
         )
         Text(stringResource(R.string.nick_theme_blur), style = MaterialTheme.typography.labelMedium)
@@ -240,7 +241,7 @@ private fun ThemeSettings(modifier: Modifier, onDismiss: () -> Unit) {
             value = LauncherSettings.backgroundBlur.state.toFloat(),
             valueRange = LauncherSettings.backgroundBlur.floatRange,
             onValueChange = { LauncherSettings.backgroundBlur.updateState(it.toInt()) },
-            onValueChangeFinished = { LauncherSettings.backgroundBlur.save(LauncherSettings.backgroundBlur.state) }
+            onValueChangeFinished = { LauncherSettings.backgroundBlur.save(LauncherSettings.backgroundBlur.getValue()) }
         )
 
         Text(stringResource(R.string.nick_theme_accent), style = MaterialTheme.typography.labelMedium)
@@ -283,7 +284,7 @@ private fun ThemeSettings(modifier: Modifier, onDismiss: () -> Unit) {
             label = { Text(stringResource(R.string.nick_theme_name)) }
         )
         TextButton(onClick = {
-            NickThemes.saveCurrent(name)
+            NickThemes.saveCurrent(name, active)
             name = ""
         }) {
             Text(stringResource(R.string.nick_theme_save))
