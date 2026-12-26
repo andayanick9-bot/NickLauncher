@@ -3307,4 +3307,21 @@
     <string name="nick_crash_incompatible_mods">Possible cause: some mods do not work together or with this game version.</string>
     <string name="nick_crash_mixin">Possible cause: a mod failed to patch the game. Check that your mods match this version.</string>
     <string name="nick_crash_graphics">Possible cause: the renderer could not start. Try another renderer.</string>
+    <string name="nick_unofficial_notice" translatable="false">Unofficial Modified Version</string>
+    <string name="nick_theme_glass" translatable="false">Nick Glass</string>
+    <string name="nick_nav_home" translatable="false">Home</string>
+    <string name="nick_nav_library" translatable="false">Library</string>
+    <string name="nick_nav_mods" translatable="false">Mods</string>
+    <string name="nick_nav_modpacks" translatable="false">Modpacks</string>
+    <string name="nick_nav_resource_packs" translatable="false">Resource Packs</string>
+    <string name="nick_nav_shaders" translatable="false">Shaders</string>
+    <string name="nick_nav_controls" translatable="false">Controls</string>
+    <string name="nick_nav_downloads" translatable="false">Downloads</string>
+    <string name="nick_nav_settings" translatable="false">Settings</string>
+    <string name="nick_welcome" translatable="false">Welcome back!</string>
+    <string name="nick_ready" translatable="false">Ready to play?</string>
+    <string name="nick_play" translatable="false">Play</string>
+    <string name="nick_install" translatable="false">Install a version</string>
+    <string name="nick_classic" translatable="false">Classic cards</string>
+    <string name="nick_back_home" translatable="false">Glass home</string>
 </resources>

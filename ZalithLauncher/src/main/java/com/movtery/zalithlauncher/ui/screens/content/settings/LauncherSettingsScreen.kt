@@ -185,6 +185,7 @@ fun LauncherSettingsScreen(
                                 ColorThemeType.URBAN_ASH -> stringResource(R.string.theme_color_urban_ash)
                                 ColorThemeType.VERDANT_DAWN -> stringResource(R.string.theme_color_verdant_dawn)
                                 ColorThemeType.CUSTOM -> stringResource(R.string.generic_custom)
+                                ColorThemeType.NICK_GLASS -> stringResource(R.string.nick_theme_glass)
                             }
                         },
                         maxItemsInEachRow = 5,

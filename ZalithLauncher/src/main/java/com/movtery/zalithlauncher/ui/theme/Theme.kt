@@ -623,6 +623,8 @@ fun ZalithLauncherTheme(
                 if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
             }
 
+            colorTheme == ColorThemeType.NICK_GLASS -> nickGlassScheme
+
             darkTheme -> when (colorTheme) {
                 ColorThemeType.EMBERMIRE -> embermireDark
                 ColorThemeType.VELVET_ROSE -> velvetRoseDark

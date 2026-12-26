@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.elements
 
+import com.movtery.zalithlauncher.ui.theme.isNickGlass
+import androidx.compose.ui.res.painterResource
 import android.app.Activity
 import android.net.Uri
 import android.os.Parcelable
@@ -585,6 +587,15 @@ fun Background(
                 }
             )
     ) {
+        if (!viewModel.isValid && isNickGlass()) {
+            //pre-blurred still image, so no blur is computed at runtime
+            Image(
+                painter = painterResource(R.drawable.nick_glass_bg),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+        }
         if (viewModel.isValid) {
             when {
                 viewModel.isVideo && allowVideo -> {

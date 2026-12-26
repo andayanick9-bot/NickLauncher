@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.viewmodel
 
+import com.movtery.zalithlauncher.ui.theme.isNickGlass
 import android.content.Context
 import android.net.Uri
 import androidx.compose.runtime.Composable
@@ -235,7 +236,8 @@ fun <E> influencedByBackground(
     enabled: Boolean = true
 ): E {
     return if (enabled) {
-        if (LocalBackgroundViewModel.current?.isValid == true) {
+        val background = LocalBackgroundViewModel.current
+        if (background != null && (background.isValid || isNickGlass())) {
             influenced
         } else {
             value
@@ -247,5 +249,6 @@ fun <E> influencedByBackground(
 
 @Composable
 fun backgroundVisible(): Boolean {
-    return LocalBackgroundViewModel.current?.isValid == true && LauncherSettings.launcherBackgroundOpacity.state < 100
+    val background = LocalBackgroundViewModel.current ?: return false
+    return (background.isValid || isNickGlass()) && LauncherSettings.launcherBackgroundOpacity.state < 100
 }

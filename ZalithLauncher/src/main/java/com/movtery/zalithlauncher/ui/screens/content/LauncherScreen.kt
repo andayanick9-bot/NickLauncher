@@ -18,6 +18,9 @@
 
 package com.movtery.zalithlauncher.ui.screens.content
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.TextButton
+import com.movtery.zalithlauncher.ui.screens.content.nick.NickHome
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -139,9 +142,11 @@ fun LauncherScreen(
     onOpenLink: (String) -> Unit,
     startGuideOnce: (GuideKeys.Keys) -> Unit,
 ) {
-    LaunchedEffect(Unit) {
-        //发起新手引导
-        startGuideOnce(GuideKeys.Main)
+    var showCards by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(showCards) {
+        //发起新手引导: the guide points at the classic cards, so wait until they are shown
+        if (showCards) startGuideOnce(GuideKeys.Main)
     }
 
     BaseScreen(
@@ -161,6 +166,13 @@ fun LauncherScreen(
             if (!isVisible) dragState.onDragCancel()
         }
 
+        if (!showCards) {
+            NickHome(
+                backStackViewModel = backStackViewModel,
+                onLaunchGame = onLaunchGame,
+                onShowCards = { showCards = true }
+            )
+        } else Box(modifier = Modifier.fillMaxSize()) {
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
@@ -261,6 +273,14 @@ fun LauncherScreen(
                         toVersionSettingsScreen = toVersionSettingsScreen
                     )
                 }
+            }
+        }
+
+            TextButton(
+                modifier = Modifier.align(Alignment.TopCenter),
+                onClick = { showCards = false }
+            ) {
+                Text(stringResource(R.string.nick_back_home))
             }
         }
     }
