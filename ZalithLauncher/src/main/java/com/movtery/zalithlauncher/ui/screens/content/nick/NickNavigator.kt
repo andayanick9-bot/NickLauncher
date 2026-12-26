@@ -57,6 +57,11 @@ class NickNavigator(
         model.mainScreen.removeAndNavigateTo(model.clearBeforeNavKeys, model.settingsScreen)
     }
 
+    fun background() {
+        model.settingsScreen.clearWith(NormalNavKey.Settings.Launcher)
+        settings()
+    }
+
     fun controls() {
         model.settingsScreen.clearWith(NormalNavKey.Settings.ControlManager)
         settings()

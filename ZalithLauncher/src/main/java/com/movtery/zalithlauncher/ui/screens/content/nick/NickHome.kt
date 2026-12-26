@@ -1,5 +1,16 @@
 package com.movtery.zalithlauncher.ui.screens.content.nick
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,13 +64,15 @@ fun NickHome(
 ) {
     val version by VersionsManager.currentVersion.collectAsStateWithLifecycle()
     val navigator = NickNavigator(backStackViewModel, version)
+    var showMusic by rememberSaveable { mutableStateOf(false) }
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 12.dp, vertical = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -79,42 +92,110 @@ fun NickHome(
             }
         }
 
-        BackgroundCard(
-            modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.extraLarge
-        ) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.nick_welcome),
-                    style = MaterialTheme.typography.headlineMedium
-                )
-                Text(
-                    text = stringResource(R.string.nick_ready),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(8.dp))
-                val installed = version != null
-                Button(
-                    modifier = Modifier.width(200.dp),
-                    onClick = { if (installed) onLaunchGame(null) else navigator.downloads() }
-                ) {
-                    if (installed) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_play_arrow_filled),
-                            contentDescription = null
-                        )
-                        Spacer(Modifier.width(8.dp))
-                    }
-                    Text(stringResource(if (installed) R.string.nick_play else R.string.nick_install))
+        Text(
+            text = stringResource(R.string.nick_brand),
+            style = MaterialTheme.typography.headlineLarge.copy(
+                fontWeight = FontWeight.Black,
+                letterSpacing = 4.sp,
+                shadow = Shadow(color = Color.Black.copy(alpha = 0.6f), blurRadius = 8f)
+            ),
+            color = Color.White,
+            maxLines = 1
+        )
+
+        val installed = version?.isValid() == true
+        NickPlayButton(
+            installed = installed,
+            onClick = {
+                if (installed) {
+                    NickMusic.pause()
+                    onLaunchGame(null)
+                } else {
+                    navigator.downloads()
                 }
             }
-        }
+        )
 
-        NickVersionCard(version = version, openLibrary = navigator::library)
+        NickVersionCard(
+            modifier = Modifier.widthIn(max = 360.dp),
+            version = version,
+            openLibrary = navigator::library
+        )
+
+        Row(
+            modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            NickQuickAction(R.drawable.ic_dashboard_outlined, R.string.nick_nav_versions, navigator::library)
+            NickQuickAction(R.drawable.ic_extension_outlined, R.string.nick_nav_mods, navigator::mods)
+            NickQuickAction(R.drawable.ic_music_note, R.string.nick_nav_music) { showMusic = true }
+            NickQuickAction(R.drawable.ic_format_paint_outlined, R.string.nick_nav_background, navigator::background)
+        }
+    }
+
+    if (showMusic) {
+        NickMusicDialog(onDismiss = { showMusic = false })
+    }
+}
+
+@Composable
+private fun NickPlayButton(installed: Boolean, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.95f else 1f, label = "nickPlayScale")
+
+    Button(
+        modifier = Modifier
+            .width(260.dp)
+            .height(60.dp)
+            //graphicsLayer only redraws, the page is not laid out again
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            },
+        interactionSource = interaction,
+        shape = MaterialTheme.shapes.extraLarge,
+        onClick = onClick
+    ) {
+        if (installed) {
+            Icon(
+                modifier = Modifier.size(28.dp),
+                painter = painterResource(R.drawable.ic_play_arrow_filled),
+                contentDescription = null
+            )
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(
+            text = stringResource(if (installed) R.string.nick_play_now else R.string.nick_install),
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+        )
+    }
+}
+
+@Composable
+private fun RowScope.NickQuickAction(icon: Int, label: Int, onClick: () -> Unit) {
+    BackgroundCard(
+        modifier = Modifier.weight(1f),
+        shape = MaterialTheme.shapes.large,
+        onClick = onClick
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp, horizontal = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Icon(
+                modifier = Modifier.size(22.dp),
+                painter = painterResource(icon),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                text = stringResource(label),
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1
+            )
+        }
     }
 }
 
@@ -156,12 +237,16 @@ private fun NickAccountChip(onClick: () -> Unit) {
 }
 
 @Composable
-private fun NickVersionCard(version: Version?, openLibrary: () -> Unit) {
+private fun NickVersionCard(
+    version: Version?,
+    openLibrary: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val versions by VersionsManager.versions.collectAsStateWithLifecycle()
     var expanded by remember { mutableStateOf(false) }
 
     BackgroundCard(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         onClick = { if (versions.isEmpty()) openLibrary() else expanded = true }
     ) {
@@ -184,13 +269,17 @@ private fun NickVersionCard(version: Version?, openLibrary: () -> Unit) {
                     val summary = remember(version) {
                         version?.takeIf { it.isValid() }?.getVersionSummary()
                     }
-                    if (summary != null) {
-                        Text(
-                            text = summary,
-                            style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1
-                        )
-                    }
+                    val installed = version?.isValid() == true
+                    val status = stringResource(
+                        if (installed) R.string.nick_installed else R.string.nick_not_installed
+                    )
+                    Text(
+                        text = if (summary != null) "\u25CF $status  \u00B7  $summary" else "\u25CF $status",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (installed) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1
+                    )
                 }
                 Icon(
                     painter = painterResource(R.drawable.ic_arrow_drop_down_rounded),

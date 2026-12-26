@@ -7,16 +7,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.setting.LauncherSettings
 
-/** Dark glass palette with a sky blue accent. */
+/** Dark glass palette with an emerald accent. */
 val nickGlassScheme = darkColorScheme(
-    primary = Color(0xFF7DD3FC),
-    onPrimary = Color(0xFF00344D),
-    primaryContainer = Color(0xFF0C4A6E),
-    onPrimaryContainer = Color(0xFFD6F0FF),
-    secondary = Color(0xFFA9CCE3),
-    onSecondary = Color(0xFF0B3348),
-    secondaryContainer = Color(0xFF1D4560),
-    onSecondaryContainer = Color(0xFFD3EBFA),
+    primary = Color(0xFF6EE7B7),
+    onPrimary = Color(0xFF003824),
+    primaryContainer = Color(0xFF065F46),
+    onPrimaryContainer = Color(0xFFD1FAE5),
+    secondary = Color(0xFFA7D7C5),
+    onSecondary = Color(0xFF0A3527),
+    secondaryContainer = Color(0xFF1E4A3B),
+    onSecondaryContainer = Color(0xFFD5F5E6),
     tertiary = Color(0xFFB9A4FF),
     onTertiary = Color(0xFF24135E),
     background = Color(0xFF0D121A),

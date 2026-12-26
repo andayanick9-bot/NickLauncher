@@ -3324,5 +3324,22 @@
     <string name="nick_play" translatable="false">Play</string>
     <string name="nick_install" translatable="false">Install a version</string>
     <string name="nick_classic" translatable="false">Classic cards</string>
+    <string name="nick_brand" translatable="false">NICK LAUNCHER</string>
+    <string name="nick_play_now" translatable="false">PLAY NOW</string>
+    <string name="nick_installed" translatable="false">Installed</string>
+    <string name="nick_not_installed" translatable="false">Not installed</string>
+    <string name="nick_nav_versions" translatable="false">Versions</string>
+    <string name="nick_nav_music" translatable="false">Music</string>
+    <string name="nick_nav_background" translatable="false">Background</string>
+    <string name="nick_music_add" translatable="false">Add audio files</string>
+    <string name="nick_music_empty" translatable="false">Add songs saved on your phone.</string>
+    <string name="nick_music_remove" translatable="false">Remove</string>
+    <string name="nick_music_previous" translatable="false">Previous</string>
+    <string name="nick_music_next" translatable="false">Next</string>
+    <string name="nick_music_play_pause" translatable="false">Play or pause</string>
+    <string name="nick_music_shuffle" translatable="false">Shuffle</string>
+    <string name="nick_music_repeat" translatable="false">Repeat</string>
+    <string name="nick_music_close" translatable="false">Close</string>
+    <string name="nick_music_error" translatable="false">Could not play that file.</string>
     <string name="nick_back_home" translatable="false">Glass home</string>
 </resources>
