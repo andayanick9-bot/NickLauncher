@@ -1,5 +1,14 @@
 package com.movtery.zalithlauncher.ui.screens.content.nick
 
+import com.movtery.zalithlauncher.ui.theme.nick.NickThemes
+import com.movtery.zalithlauncher.ui.theme.nick.NickThemeGallery
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import com.movtery.zalithlauncher.nickmusic.NickMusicDialog
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -25,7 +34,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -66,75 +74,99 @@ fun NickHome(
     val version by VersionsManager.currentVersion.collectAsStateWithLifecycle()
     val navigator = NickNavigator(backStackViewModel, version)
     var showMusic by rememberSaveable { mutableStateOf(false) }
+    var showThemes by rememberSaveable { mutableStateOf(false) }
+    val theme = NickThemes.active
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 12.dp, vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val pageHeight = maxHeight
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            NickAccountChip(
-                onClick = {
-                    backStackViewModel.mainScreen.navigateTo(
-                        screenKey = NestedNavKey.AccountManager(FirstLoginMenu.NONE),
-                        useClassEquality = true
+            //hero side: brand on top, the way into the game at the bottom
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = pageHeight)
+                    .padding(bottom = 10.dp),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    val shadow = Shadow(color = Color.Black.copy(alpha = 0.7f), blurRadius = 12f)
+                    Text(
+                        text = "NICK",
+                        style = MaterialTheme.typography.displayMedium.copy(
+                            fontWeight = FontWeight.Black, letterSpacing = 6.sp, shadow = shadow
+                        ),
+                        color = Color.White,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = "L A U N C H E R",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold, shadow = shadow
+                        ),
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = "${theme.emoji}  ${theme.tagline}",
+                        style = MaterialTheme.typography.bodyMedium.copy(shadow = shadow),
+                        color = Color.White,
+                        maxLines = 1
                     )
                 }
-            )
-            TextButton(onClick = onShowCards) {
-                Text(stringResource(R.string.nick_classic))
-            }
-        }
 
-        Text(
-            text = stringResource(R.string.nick_brand),
-            style = MaterialTheme.typography.headlineLarge.copy(
-                fontWeight = FontWeight.Black,
-                letterSpacing = 4.sp,
-                shadow = Shadow(color = Color.Black.copy(alpha = 0.6f), blurRadius = 8f)
-            ),
-            color = Color.White,
-            maxLines = 1
-        )
-
-        val installed = version?.isValid() == true
-        NickPlayButton(
-            installed = installed,
-            onClick = {
-                if (installed) {
-                    onLaunchGame(null)
-                } else {
-                    navigator.downloads()
+                Column(
+                    modifier = Modifier.widthIn(max = 340.dp).padding(top = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    NickVersionCard(version = version, openLibrary = navigator::library)
+                    val installed = version?.isValid() == true
+                    NickPlayButton(
+                        installed = installed,
+                        onClick = { if (installed) onLaunchGame(null) else navigator.downloads() }
+                    )
                 }
             }
-        )
 
-        NickVersionCard(
-            modifier = Modifier.widthIn(max = 360.dp),
-            version = version,
-            openLibrary = navigator::library
-        )
-
-        Row(
-            modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            NickQuickAction(R.drawable.ic_dashboard_outlined, R.string.nick_nav_versions, navigator::library)
-            NickQuickAction(R.drawable.ic_extension_outlined, R.string.nick_nav_mods, navigator::mods)
-            NickQuickAction(R.drawable.ic_music_note, R.string.nick_nav_music) { showMusic = true }
-            NickQuickAction(R.drawable.ic_format_paint_outlined, R.string.nick_nav_background, navigator::background)
+            //side panel: who is playing and where to go
+            Column(
+                modifier = Modifier
+                    .width(232.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                NickProfileCard(
+                    onClick = {
+                        backStackViewModel.mainScreen.navigateTo(
+                            screenKey = NestedNavKey.AccountManager(FirstLoginMenu.NONE),
+                            useClassEquality = true
+                        )
+                    }
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NickTile(R.drawable.ic_dashboard_outlined, R.string.nick_nav_versions, navigator::library)
+                    NickTile(R.drawable.ic_extension_outlined, R.string.nick_nav_mods, navigator::mods)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NickTile(R.drawable.ic_music_note, R.string.nick_nav_music) { showMusic = true }
+                    NickTile(R.drawable.ic_format_paint_outlined, R.string.nick_nav_themes) { showThemes = true }
+                }
+                TextButton(modifier = Modifier.align(Alignment.End), onClick = onShowCards) {
+                    Text(stringResource(R.string.nick_classic), color = Color.White)
+                }
+            }
         }
     }
 
     if (showMusic) {
         NickMusicDialog(onDismiss = { showMusic = false })
+    }
+    if (showThemes) {
+        NickThemeGallery(onDismiss = { showThemes = false })
     }
 }
 
@@ -142,12 +174,13 @@ fun NickHome(
 private fun NickPlayButton(installed: Boolean, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.95f else 1f, label = "nickPlayScale")
+    val scale by animateFloatAsState(if (pressed) 0.96f else 1f, label = "nickPlayScale")
+    val colors = MaterialTheme.colorScheme
 
-    Button(
+    Surface(
         modifier = Modifier
-            .width(260.dp)
-            .height(60.dp)
+            .fillMaxWidth()
+            .height(68.dp)
             //graphicsLayer only redraws, the page is not laid out again
             .graphicsLayer {
                 scaleX = scale
@@ -155,44 +188,55 @@ private fun NickPlayButton(installed: Boolean, onClick: () -> Unit) {
             },
         interactionSource = interaction,
         shape = MaterialTheme.shapes.extraLarge,
+        color = colors.primary,
+        contentColor = colors.onPrimary,
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.5f)),
         onClick = onClick
     ) {
-        if (installed) {
-            Icon(
-                modifier = Modifier.size(28.dp),
-                painter = painterResource(R.drawable.ic_play_arrow_filled),
-                contentDescription = null
+        Row(
+            modifier = Modifier.background(
+                Brush.horizontalGradient(listOf(colors.primary, lerp(colors.primary, colors.secondary, 0.7f)))
+            ),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (installed) {
+                Icon(
+                    modifier = Modifier.size(36.dp),
+                    painter = painterResource(R.drawable.ic_play_arrow_filled),
+                    contentDescription = null
+                )
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(
+                text = stringResource(if (installed) R.string.nick_play_now else R.string.nick_install),
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Black, letterSpacing = 2.sp)
             )
-            Spacer(Modifier.width(8.dp))
         }
-        Text(
-            text = stringResource(if (installed) R.string.nick_play_now else R.string.nick_install),
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-        )
     }
 }
 
 @Composable
-private fun RowScope.NickQuickAction(icon: Int, label: Int, onClick: () -> Unit) {
+private fun RowScope.NickTile(icon: Int, label: Int, onClick: () -> Unit) {
     BackgroundCard(
         modifier = Modifier.weight(1f),
-        shape = MaterialTheme.shapes.large,
+        shape = MaterialTheme.shapes.extraLarge,
         onClick = onClick
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp, horizontal = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp, horizontal = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Icon(
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(28.dp),
                 painter = painterResource(icon),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary
             )
             Text(
                 text = stringResource(label),
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelLarge,
                 maxLines = 1
             )
         }
@@ -200,21 +244,25 @@ private fun RowScope.NickQuickAction(icon: Int, label: Int, onClick: () -> Unit)
 }
 
 @Composable
-private fun NickAccountChip(onClick: () -> Unit) {
+private fun NickProfileCard(onClick: () -> Unit) {
     val account0 by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
     val account = account0
 
-    BackgroundCard(shape = MaterialTheme.shapes.large, onClick = onClick) {
+    BackgroundCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        onClick = onClick
+    ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (account != null) {
-                PlayerFace(account = account, avatarSize = 32.dp)
+                PlayerFace(account = account, avatarSize = 44.dp)
             } else {
                 Icon(
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(32.dp),
                     painter = painterResource(R.drawable.ic_add),
                     contentDescription = null
                 )
@@ -222,13 +270,14 @@ private fun NickAccountChip(onClick: () -> Unit) {
             Column {
                 Text(
                     text = account?.username ?: stringResource(R.string.account_add_new_account),
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleMedium,
                     maxLines = 1
                 )
                 if (account != null) {
                     Text(
                         text = getAccountTypeName(account),
-                        style = MaterialTheme.typography.labelSmall
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             }

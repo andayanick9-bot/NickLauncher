@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.ui.theme
 
+import com.movtery.zalithlauncher.ui.theme.nick.nickScheme
+import com.movtery.zalithlauncher.ui.theme.nick.NickThemes
 import android.os.Build
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.material3.ColorScheme
@@ -617,13 +619,16 @@ fun ZalithLauncherTheme(
 
     val context = LocalContext.current
 
-    val targetColorScheme = remember(darkTheme, dynamicColor, colorTheme, customColor, customPaletteStyle) {
+    val nickTheme = NickThemes.active
+    val nickAccent = LauncherSettings.nickAccent.state
+
+    val targetColorScheme = remember(darkTheme, dynamicColor, colorTheme, customColor, customPaletteStyle, nickTheme, nickAccent) {
         when {
             dynamicColor && colorTheme == ColorThemeType.DYNAMIC && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
                 if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
             }
 
-            colorTheme == ColorThemeType.NICK_GLASS -> nickGlassScheme
+            colorTheme == ColorThemeType.NICK_GLASS -> nickScheme(nickTheme, nickAccent)
 
             darkTheme -> when (colorTheme) {
                 ColorThemeType.EMBERMIRE -> embermireDark

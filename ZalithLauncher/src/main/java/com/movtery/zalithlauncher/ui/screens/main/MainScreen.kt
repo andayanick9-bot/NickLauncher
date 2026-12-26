@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.main
 
+import com.movtery.zalithlauncher.ui.theme.nick.NickThemes
 import com.movtery.zalithlauncher.ui.theme.isNickGlass
 import com.movtery.zalithlauncher.ui.screens.content.nick.NickSidebar
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
@@ -166,7 +167,7 @@ fun MainScreen(
     val glass = isNickGlass()
     val backgroundColor = when {
         isBackgroundValid -> backgroundColor().copy(alpha = launcherBackgroundOpacity)
-        glass -> backgroundColor().copy(alpha = 0.2f)
+        glass -> backgroundColor().copy(alpha = NickThemes.active.dim)
         else -> backgroundColor()
     }
 

@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.elements
 
+import com.movtery.zalithlauncher.ui.theme.nick.NickThemeBackground
+import com.movtery.zalithlauncher.ui.theme.nick.NickThemes
 import com.movtery.zalithlauncher.ui.theme.isNickGlass
 import androidx.compose.ui.res.painterResource
 import android.app.Activity
@@ -57,7 +59,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.coroutine.TaskSystem
 import com.movtery.zalithlauncher.game.account.Account
 import com.movtery.zalithlauncher.game.account.AccountsManager
@@ -588,13 +589,8 @@ fun Background(
             )
     ) {
         if (!viewModel.isValid && isNickGlass()) {
-            //pre-blurred still image, so no blur is computed at runtime
-            Image(
-                painter = painterResource(R.drawable.nick_glass_bg),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
+            //theme picture, blurred once when decoded rather than every frame
+            NickThemeBackground(theme = NickThemes.active, blur = blur)
         }
         if (viewModel.isValid) {
             when {

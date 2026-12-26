@@ -65,6 +65,7 @@ fun createEffect(
     fun buildSimulator(): ParticleSimulator = when (type) {
         FestivalEffectType.RAIN -> RainSimulator(random)
         FestivalEffectType.SNOW -> SnowSimulator(random)
+        FestivalEffectType.PETALS -> SnowSimulator(random)
         FestivalEffectType.FIREWORKS -> FireworksSimulator(random)
         FestivalEffectType.FIREWORKS_NATIONAL -> FireworksSimulator(random, grand = true)
         FestivalEffectType.FIREFLIES -> FirefliesSimulator(random)
@@ -75,6 +76,8 @@ fun createEffect(
     val drawer = when (type) {
         FestivalEffectType.RAIN -> RainDrawer(simulator as RainSimulator)
         FestivalEffectType.SNOW -> SnowDrawer(simulator as SnowSimulator)
+        //petals drift like snow, only pink
+        FestivalEffectType.PETALS -> SnowDrawer(simulator as SnowSimulator, tint = 0xD9FFB7D0.toInt())
         FestivalEffectType.FIREWORKS -> FireworksDrawer(simulator as FireworksSimulator, national = false)
         FestivalEffectType.FIREWORKS_NATIONAL -> FireworksDrawer(simulator as FireworksSimulator, national = true)
         FestivalEffectType.FIREFLIES -> FirefliesDrawer(simulator as FirefliesSimulator)
@@ -179,13 +182,14 @@ private class RainDrawer(
 
 /** 雪花 */
 private class SnowDrawer(
-    private val simulator: SnowSimulator
+    private val simulator: SnowSimulator,
+    private val tint: Int? = null
 ) : EffectDrawer {
     private var flakeBitmaps: List<Bitmap> = emptyList()
     private var flakeColor = 0xFFFFFFFF.toInt()
 
     override fun setTheme(isDark: Boolean) {
-        flakeColor = FestivalPalette.snow(isDark).flake
+        flakeColor = tint ?: FestivalPalette.snow(isDark).flake
         flakeBitmaps.forEach { it.recycle() }
         flakeBitmaps = SnowSimulator.FLAKE_SIZE_DP.map { diameterDp ->
             val px = (diameterDp * simulator.density).toInt().coerceIn(4, 128)

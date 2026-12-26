@@ -69,6 +69,17 @@ object LauncherSettings : SettingsRegistry() {
      */
     val launcherFestivalEffects = boolSetting("launcherFestivalEffects", true)
 
+    /** Nick theme chosen by hand, see NickTheme. */
+    val nickTheme = stringSetting("nickTheme", "DEFAULT")
+    /** Follow holidays and seasons automatically. */
+    val nickAutoSeason = boolSetting("nickAutoSeason", false)
+    /** User-edited date ranges, "THEME=MM-DD:MM-DD;..." */
+    val nickSeasonRanges = stringSetting("nickSeasonRanges", "")
+    /** Accent colour chosen over the theme's own, 0 for none. */
+    val nickAccent = intSetting("nickAccent", 0)
+    /** Looks the user saved, one per line. */
+    val nickSavedThemes = stringSetting("nickSavedThemes", "")
+
     /**
      * 启用页面切换动画
      */

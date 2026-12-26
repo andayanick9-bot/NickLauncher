@@ -18,6 +18,9 @@
 
 package com.movtery.zalithlauncher.ui.theme.festivals
 
+import com.movtery.zalithlauncher.ui.theme.isNickGlass
+import com.movtery.zalithlauncher.ui.theme.nick.NickTheme
+import com.movtery.zalithlauncher.ui.theme.nick.NickThemes
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -50,7 +53,11 @@ fun FestivalEffects(
     modifier: Modifier = Modifier,
 ) {
     val enableEffects = LauncherSettings.launcherFestivalEffects.state
-    val effectTypes = remember(festivals) { FestivalEffectType.of(festivals) }
+    //a Nick theme brings its own effect, the default look keeps the calendar festivals
+    val nickTheme = if (isNickGlass()) NickThemes.active else NickTheme.DEFAULT
+    val effectTypes = remember(festivals, nickTheme) {
+        if (nickTheme == NickTheme.DEFAULT) FestivalEffectType.of(festivals) else listOfNotNull(nickTheme.effect)
+    }
     if (!enableEffects || effectTypes.isEmpty()) return
 
     val isDark = isLauncherInDarkTheme()

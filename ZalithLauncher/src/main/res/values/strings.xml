@@ -3359,5 +3359,24 @@
     <string name="nick_music_volume" translatable="false">Volume</string>
     <string name="nick_music_nothing" translatable="false">Nothing playing</string>
     <string name="nick_music_in_game" translatable="false">Music mini player</string>
+    <string name="nick_nav_themes" translatable="false">Themes</string>
+    <string name="nick_theme_saved" translatable="false">My themes</string>
+    <string name="nick_theme_delete" translatable="false">Delete</string>
+    <string name="nick_theme_back" translatable="false">Back</string>
+    <string name="nick_theme_apply" translatable="false">Apply</string>
+    <string name="nick_theme_done" translatable="false">Done</string>
+    <string name="nick_theme_auto" translatable="false">Auto seasonal</string>
+    <string name="nick_theme_effects" translatable="false">Effects</string>
+    <string name="nick_theme_transparency" translatable="false">Panel opacity</string>
+    <string name="nick_theme_blur" translatable="false">Background blur</string>
+    <string name="nick_theme_accent" translatable="false">Accent color</string>
+    <string name="nick_theme_accent_auto" translatable="false">Theme</string>
+    <string name="nick_theme_wallpaper" translatable="false">Use my wallpaper</string>
+    <string name="nick_theme_wallpaper_reset" translatable="false">Use theme background</string>
+    <string name="nick_theme_default" translatable="false">Reset to default</string>
+    <string name="nick_theme_name" translatable="false">Theme name</string>
+    <string name="nick_theme_save" translatable="false">Save current look</string>
+    <string name="nick_theme_dates" translatable="false">Season dates</string>
+    <string name="nick_theme_dates_hint" translatable="false">MM-DD:MM-DD. Leave empty for the default. Easter is calculated.</string>
     <string name="nick_back_home" translatable="false">Glass home</string>
 </resources>
