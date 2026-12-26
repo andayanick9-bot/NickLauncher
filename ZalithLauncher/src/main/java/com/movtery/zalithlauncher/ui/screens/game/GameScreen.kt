@@ -855,6 +855,7 @@ fun GameScreen(
                     showMemory = GameUiSettings.showMemory.state,
                     opened = viewModel.gameMenuState == MenuState.SHOW,
                     alpha = GameUiSettings.menuBallOpacity.state / 100f,
+                    scale = GameUiSettings.menuBallScale.state / 100f,
                     onClick = {
                         viewModel.switchMenu()
                     }

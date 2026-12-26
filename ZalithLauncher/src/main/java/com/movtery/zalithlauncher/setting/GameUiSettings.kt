@@ -54,6 +54,9 @@ object GameUiSettings : SettingsRegistry() {
      */
     val menuBallOpacity = intSetting("menuBallOpacity", 100, 20..100)
 
+    /** Size of the floating FPS / menu ball, in percent. */
+    val menuBallScale = intSetting("menuBallScale", 100, 60..200)
+
     /**
      * 快捷栏判定箱计算规则
      */

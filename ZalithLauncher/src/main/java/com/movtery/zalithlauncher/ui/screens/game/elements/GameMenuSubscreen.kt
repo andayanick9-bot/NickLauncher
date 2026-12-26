@@ -322,6 +322,25 @@ private fun GameActionContent(
                 enabled = GameUiSettings.showMenuBall.state
             )
         }
+        // FPS / menu ball size
+        item {
+            MenuSliderLayout(
+                modifier = Modifier.fillMaxWidth(),
+                title = stringResource(R.string.game_menu_option_menu_ball_size),
+                value = GameUiSettings.menuBallScale.state,
+                valueRange = GameUiSettings.menuBallScale.floatRange,
+                onValueChange = { value ->
+                    GameUiSettings.menuBallScale.updateState(value)
+                },
+                onValueChangeFinished = { value ->
+                    GameUiSettings.menuBallScale.save(value)
+                },
+                suffix = "%",
+                color = color,
+                contentColor = contentColor,
+                enabled = GameUiSettings.showMenuBall.state
+            )
+        }
         //帧率显示
         item {
             MenuSwitchButton(
