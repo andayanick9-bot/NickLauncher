@@ -343,7 +343,10 @@ private fun <E: TitledNavKey> TopBar(
                 val maxLines = 1
 
                 if (parent == null) {
-                    Column {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                     if (festivals.isEmpty()) {
                         Text(
                             text = BuildKeys.LAUNCHER_NAME,

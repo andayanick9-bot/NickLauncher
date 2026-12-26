@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.components
 
+import java.security.MessageDigest
+import com.movtery.zalithlauncher.setting.launcherMMKV
 import android.content.Context
 import com.movtery.zalithlauncher.context.copyAssetFile
 import com.movtery.zalithlauncher.utils.file.ensureDirectory
@@ -66,7 +68,14 @@ abstract class UnpackSingleTask(
 
         return try {
             val ignoredMetadata = setOf(ASSET_MANIFEST_FILE, LEGACY_VERSION_FILE)
-            if (verifyComponentDirectory(dir, files, ignoredMetadata)) {
+            //Hashing every file is slow, so skip it while the manifest and the files on disk
+            //(path, size, modified time) match what last passed verification
+            val stampKey = "nickVerified:${dir.absolutePath}"
+            val stamp = verificationStamp(dir, files)
+            if (launcherMMKV().getString(stampKey, null) == stamp) {
+                InstallableItem.State.FINISHED
+            } else if (verifyComponentDirectory(dir, files, ignoredMetadata)) {
+                launcherMMKV().putString(stampKey, stamp).apply()
                 Logger.info(TAG, "$fileDirName: Pack passed SHA-1 verification, continuing...")
                 InstallableItem.State.FINISHED
             } else {
@@ -79,6 +88,18 @@ abstract class UnpackSingleTask(
             Logger.warning(TAG, "Failed to verify component: $fileDirName", e)
             InstallableItem.State.PENDING
         }
+    }
+
+    private fun verificationStamp(directory: File, files: List<ComponentFile>): String {
+        val expected = files.map { "${it.outputPath}|${it.size}|${it.sha1}" }.sorted()
+        val actual = directory.walkTopDown()
+            .filter { it.isFile }
+            .map { "${it.relativeTo(directory).invariantSeparatorsPath}|${it.length()}|${it.lastModified()}" }
+            .sorted()
+            .toList()
+        val digest = MessageDigest.getInstance("SHA-256")
+        (expected + "#" + actual).forEach { digest.update("$it\n".toByteArray()) }
+        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     override suspend fun run() {

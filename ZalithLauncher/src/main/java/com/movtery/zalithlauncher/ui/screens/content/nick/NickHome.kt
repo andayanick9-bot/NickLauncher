@@ -181,9 +181,12 @@ private fun NickVersionCard(version: Version?, openLibrary: () -> Unit) {
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1
                     )
-                    if (version != null && version.isValid()) {
+                    val summary = remember(version) {
+                        version?.takeIf { it.isValid() }?.getVersionSummary()
+                    }
+                    if (summary != null) {
                         Text(
-                            text = version.getVersionSummary(),
+                            text = summary,
                             style = MaterialTheme.typography.labelSmall,
                             maxLines = 1
                         )

@@ -18,6 +18,9 @@
 
 package com.movtery.zalithlauncher.ui.activities
 
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -239,41 +242,16 @@ class SplashActivity : BaseAppCompatActivity() {
     }
 
     private suspend fun checkAllTask() {
-        //检查应用 assets 目录
-        listAssetsPath("runtimes").forEach { filePath ->
-            Logger.info(TAG, "The launcher contains the runtime environment: $filePath")
-        }
-
-        unpackItems.forEach { item ->
-            val state = item.task.checkState()
-            item.updateState(state)
-            if (state == InstallableItem.State.FINISHED) {
-                finishedTaskCount.incrementAndGet()
-            }
-        }
-    }
-
-    private fun listAssetsPath(root: String): List<String> {
-        return buildList {
-            val rootFiles = runCatching {
-                assets.list(root)?.takeIf { it.isNotEmpty() }
-            }.getOrNull()
-            if (rootFiles != null) {
-                rootFiles.forEach { child ->
-                    val childPath = "$root/$child"
-                    val childFiles = runCatching {
-                        assets.list(childPath)?.takeIf { it.isNotEmpty() }
-                    }.getOrNull()
-
-                    if (childFiles != null) {
-                        addAll(listAssetsPath(childPath))
-                    } else {
-                        add(childPath)
+        coroutineScope {
+            unpackItems.map { item ->
+                async(Dispatchers.IO) {
+                    val state = item.task.checkState()
+                    item.updateState(state)
+                    if (state == InstallableItem.State.FINISHED) {
+                        finishedTaskCount.incrementAndGet()
                     }
                 }
-            } else {
-                add(root)
-            }
+            }.awaitAll()
         }
     }
 
