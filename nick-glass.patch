@@ -1,0 +1,1005 @@
+diff --git a/ZalithLauncher/gradle.properties b/ZalithLauncher/gradle.properties
+index 70b4b5e..d0751ba 100644
+--- a/ZalithLauncher/gradle.properties
++++ b/ZalithLauncher/gradle.properties
+@@ -1,8 +1,8 @@
+ # launcher name & url
+-launcher_name=ZalithLauncher
+-launcher_app_name=Zalith Launcher
+-launcher_short_name=ZL2
+-url_home=https://github.com/ZalithLauncher/ZalithLauncher2
++launcher_name=NickLauncher
++launcher_app_name=Nick Launcher
++launcher_short_name=NL
++url_home=https://github.com/andayanick9-bot/NickLauncher
+ 
+ # your OAuth client id
+ #oauth_client_id=xxx
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/setting/LauncherSettings.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/setting/LauncherSettings.kt
+index ddc29df..d6c7164 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/setting/LauncherSettings.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/setting/LauncherSettings.kt
+@@ -36,8 +36,7 @@ object LauncherSettings : SettingsRegistry() {
+      */
+     val launcherColorTheme = enumSetting(
+         "launcherColorTheme",
+-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) ColorThemeType.DYNAMIC
+-        else ColorThemeType.EMBERMIRE
++        ColorThemeType.NICK_GLASS
+     )
+ 
+     /**
+@@ -93,7 +92,7 @@ object LauncherSettings : SettingsRegistry() {
+     /**
+      * 启动器背景元素不透明度
+      */
+-    val launcherBackgroundOpacity = intSetting("launcherBackgroundOpacity", 80, 20..100)
++    val launcherBackgroundOpacity = intSetting("launcherBackgroundOpacity", 68, 20..100)
+ 
+     /**
+      * 启动器视频背景音量
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/components/BackgroundCard.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/components/BackgroundCard.kt
+index 4c48524..7b33dff 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/components/BackgroundCard.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/components/BackgroundCard.kt
+@@ -18,6 +18,7 @@
+ 
+ package com.movtery.zalithlauncher.ui.components
+ 
++import com.movtery.zalithlauncher.ui.theme.nickGlassBorder
+ import androidx.compose.foundation.BorderStroke
+ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.ColumnScope
+@@ -73,7 +74,7 @@ fun BackgroundCard(
+         shape = shape,
+         colors = colors,
+         elevation = elevation,
+-        border = border,
++        border = border ?: nickGlassBorder(),
+     ) {
+         Column(
+             modifier = Modifier.backgroundGlass(blur, colors.containerColor, influencedByBackground),
+@@ -108,7 +109,7 @@ fun BackgroundCard(
+         shape = shape,
+         colors = colors,
+         elevation = elevation,
+-        border = border,
++        border = border ?: nickGlassBorder(),
+         onClick = onClick,
+         enabled = enabled,
+     ) {
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/LauncherScreen.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/LauncherScreen.kt
+index 622e2d4..7568d97 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/LauncherScreen.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/LauncherScreen.kt
+@@ -18,6 +18,9 @@
+ 
+ package com.movtery.zalithlauncher.ui.screens.content
+ 
++import androidx.compose.runtime.saveable.rememberSaveable
++import androidx.compose.material3.TextButton
++import com.movtery.zalithlauncher.ui.screens.content.nick.NickHome
+ import androidx.compose.foundation.clickable
+ import androidx.compose.foundation.combinedClickable
+ import androidx.compose.foundation.layout.Arrangement
+@@ -139,9 +142,11 @@ fun LauncherScreen(
+     onOpenLink: (String) -> Unit,
+     startGuideOnce: (GuideKeys.Keys) -> Unit,
+ ) {
+-    LaunchedEffect(Unit) {
+-        //发起新手引导
+-        startGuideOnce(GuideKeys.Main)
++    var showCards by rememberSaveable { mutableStateOf(false) }
++
++    LaunchedEffect(showCards) {
++        //发起新手引导: the guide points at the classic cards, so wait until they are shown
++        if (showCards) startGuideOnce(GuideKeys.Main)
+     }
+ 
+     BaseScreen(
+@@ -161,6 +166,13 @@ fun LauncherScreen(
+             if (!isVisible) dragState.onDragCancel()
+         }
+ 
++        if (!showCards) {
++            NickHome(
++                backStackViewModel = backStackViewModel,
++                onLaunchGame = onLaunchGame,
++                onShowCards = { showCards = true }
++            )
++        } else Box(modifier = Modifier.fillMaxSize()) {
+         BoxWithConstraints(
+             modifier = Modifier
+                 .fillMaxSize()
+@@ -263,6 +275,14 @@ fun LauncherScreen(
+                 }
+             }
+         }
++
++            TextButton(
++                modifier = Modifier.align(Alignment.TopCenter),
++                onClick = { showCards = false }
++            ) {
++                Text(stringResource(R.string.nick_back_home))
++            }
++        }
+     }
+ }
+ 
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/elements/LauncherElements.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/elements/LauncherElements.kt
+index 6226a65..84f10b8 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/elements/LauncherElements.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/elements/LauncherElements.kt
+@@ -18,6 +18,8 @@
+ 
+ package com.movtery.zalithlauncher.ui.screens.content.elements
+ 
++import com.movtery.zalithlauncher.ui.theme.isNickGlass
++import androidx.compose.ui.res.painterResource
+ import android.app.Activity
+ import android.net.Uri
+ import android.os.Parcelable
+@@ -585,6 +587,15 @@ fun Background(
+                 }
+             )
+     ) {
++        if (!viewModel.isValid && isNickGlass()) {
++            //pre-blurred still image, so no blur is computed at runtime
++            Image(
++                painter = painterResource(R.drawable.nick_glass_bg),
++                contentDescription = null,
++                modifier = Modifier.fillMaxSize(),
++                contentScale = ContentScale.Crop
++            )
++        }
+         if (viewModel.isValid) {
+             when {
+                 viewModel.isVideo && allowVideo -> {
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/nick/NickHome.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/nick/NickHome.kt
+new file mode 100644
+index 0000000..6b4626a
+--- /dev/null
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/nick/NickHome.kt
+@@ -0,0 +1,213 @@
++package com.movtery.zalithlauncher.ui.screens.content.nick
++
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.material3.Button
++import androidx.compose.material3.DropdownMenu
++import androidx.compose.material3.DropdownMenuItem
++import androidx.compose.material3.Icon
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Text
++import androidx.compose.material3.TextButton
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.res.painterResource
++import androidx.compose.ui.res.stringResource
++import androidx.compose.ui.unit.dp
++import androidx.lifecycle.compose.collectAsStateWithLifecycle
++import com.movtery.zalithlauncher.R
++import com.movtery.zalithlauncher.game.account.AccountsManager
++import com.movtery.zalithlauncher.game.account.getAccountTypeName
++import com.movtery.zalithlauncher.game.version.installed.Version
++import com.movtery.zalithlauncher.game.version.installed.VersionsManager
++import com.movtery.zalithlauncher.ui.components.BackgroundCard
++import com.movtery.zalithlauncher.ui.screens.NestedNavKey
++import com.movtery.zalithlauncher.ui.screens.content.FirstLoginMenu
++import com.movtery.zalithlauncher.ui.screens.content.elements.CommonVersionInfoLayout
++import com.movtery.zalithlauncher.ui.screens.content.elements.PlayerFace
++import com.movtery.zalithlauncher.ui.screens.content.elements.VersionIconImage
++import com.movtery.zalithlauncher.viewmodel.ScreenBackStackViewModel
++
++@Composable
++fun NickHome(
++    backStackViewModel: ScreenBackStackViewModel,
++    onLaunchGame: (Version?) -> Unit,
++    onShowCards: () -> Unit,
++    modifier: Modifier = Modifier
++) {
++    val version by VersionsManager.currentVersion.collectAsStateWithLifecycle()
++    val navigator = NickNavigator(backStackViewModel, version)
++
++    Column(
++        modifier = modifier
++            .fillMaxSize()
++            .verticalScroll(rememberScrollState())
++            .padding(horizontal = 12.dp, vertical = 4.dp),
++        verticalArrangement = Arrangement.spacedBy(10.dp)
++    ) {
++        Row(
++            modifier = Modifier.fillMaxWidth(),
++            verticalAlignment = Alignment.CenterVertically,
++            horizontalArrangement = Arrangement.SpaceBetween
++        ) {
++            NickAccountChip(
++                onClick = {
++                    backStackViewModel.mainScreen.navigateTo(
++                        screenKey = NestedNavKey.AccountManager(FirstLoginMenu.NONE),
++                        useClassEquality = true
++                    )
++                }
++            )
++            TextButton(onClick = onShowCards) {
++                Text(stringResource(R.string.nick_classic))
++            }
++        }
++
++        BackgroundCard(
++            modifier = Modifier.fillMaxWidth(),
++            shape = MaterialTheme.shapes.extraLarge
++        ) {
++            Column(
++                modifier = Modifier.padding(20.dp),
++                verticalArrangement = Arrangement.spacedBy(4.dp)
++            ) {
++                Text(
++                    text = stringResource(R.string.nick_welcome),
++                    style = MaterialTheme.typography.headlineMedium
++                )
++                Text(
++                    text = stringResource(R.string.nick_ready),
++                    style = MaterialTheme.typography.bodyMedium,
++                    color = MaterialTheme.colorScheme.onSurfaceVariant
++                )
++                Spacer(Modifier.height(8.dp))
++                val installed = version != null
++                Button(
++                    modifier = Modifier.width(200.dp),
++                    onClick = { if (installed) onLaunchGame(null) else navigator.downloads() }
++                ) {
++                    if (installed) {
++                        Icon(
++                            painter = painterResource(R.drawable.ic_play_arrow_filled),
++                            contentDescription = null
++                        )
++                        Spacer(Modifier.width(8.dp))
++                    }
++                    Text(stringResource(if (installed) R.string.nick_play else R.string.nick_install))
++                }
++            }
++        }
++
++        NickVersionCard(version = version, openLibrary = navigator::library)
++    }
++}
++
++@Composable
++private fun NickAccountChip(onClick: () -> Unit) {
++    val account0 by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
++    val account = account0
++
++    BackgroundCard(shape = MaterialTheme.shapes.large, onClick = onClick) {
++        Row(
++            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
++            verticalAlignment = Alignment.CenterVertically,
++            horizontalArrangement = Arrangement.spacedBy(10.dp)
++        ) {
++            if (account != null) {
++                PlayerFace(account = account, avatarSize = 32.dp)
++            } else {
++                Icon(
++                    modifier = Modifier.size(24.dp),
++                    painter = painterResource(R.drawable.ic_add),
++                    contentDescription = null
++                )
++            }
++            Column {
++                Text(
++                    text = account?.username ?: stringResource(R.string.account_add_new_account),
++                    style = MaterialTheme.typography.titleSmall,
++                    maxLines = 1
++                )
++                if (account != null) {
++                    Text(
++                        text = getAccountTypeName(account),
++                        style = MaterialTheme.typography.labelSmall
++                    )
++                }
++            }
++        }
++    }
++}
++
++@Composable
++private fun NickVersionCard(version: Version?, openLibrary: () -> Unit) {
++    val versions by VersionsManager.versions.collectAsStateWithLifecycle()
++    var expanded by remember { mutableStateOf(false) }
++
++    BackgroundCard(
++        modifier = Modifier.fillMaxWidth(),
++        shape = MaterialTheme.shapes.large,
++        onClick = { if (versions.isEmpty()) openLibrary() else expanded = true }
++    ) {
++        Box {
++            Row(
++                modifier = Modifier
++                    .fillMaxWidth()
++                    .padding(horizontal = 16.dp, vertical = 12.dp),
++                verticalAlignment = Alignment.CenterVertically,
++                horizontalArrangement = Arrangement.spacedBy(14.dp)
++            ) {
++                VersionIconImage(version = version, modifier = Modifier.size(40.dp))
++                Column(modifier = Modifier.weight(1f)) {
++                    Text(
++                        text = version?.getVersionName()
++                            ?: stringResource(R.string.versions_manage_no_versions),
++                        style = MaterialTheme.typography.titleMedium,
++                        maxLines = 1
++                    )
++                    if (version != null && version.isValid()) {
++                        Text(
++                            text = version.getVersionSummary(),
++                            style = MaterialTheme.typography.labelSmall,
++                            maxLines = 1
++                        )
++                    }
++                }
++                Icon(
++                    painter = painterResource(R.drawable.ic_arrow_drop_down_rounded),
++                    contentDescription = null
++                )
++            }
++            DropdownMenu(
++                expanded = expanded,
++                onDismissRequest = { expanded = false }
++            ) {
++                versions.forEach { item ->
++                    DropdownMenuItem(
++                        text = { CommonVersionInfoLayout(version = item, iconSize = 28.dp) },
++                        onClick = {
++                            VersionsManager.saveVersion(item)
++                            expanded = false
++                        }
++                    )
++                }
++            }
++        }
++    }
++}
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/nick/NickNavigator.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/nick/NickNavigator.kt
+new file mode 100644
+index 0000000..d899367
+--- /dev/null
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/nick/NickNavigator.kt
+@@ -0,0 +1,64 @@
++package com.movtery.zalithlauncher.ui.screens.content.nick
++
++import com.movtery.zalithlauncher.game.version.installed.Version
++import com.movtery.zalithlauncher.ui.screens.NestedNavKey
++import com.movtery.zalithlauncher.ui.screens.NormalNavKey
++import com.movtery.zalithlauncher.ui.screens.content.navigateToDownload
++import com.movtery.zalithlauncher.viewmodel.ScreenBackStackViewModel
++import kotlin.reflect.KClass
++
++/** Jumps between top level destinations without stacking them on each other. */
++class NickNavigator(
++    private val model: ScreenBackStackViewModel,
++    private val version: Version?
++) {
++    private val versionScreens: List<KClass<*>> = listOf(
++        NestedNavKey.VersionSettings::class,
++        NestedNavKey.VersionExport::class,
++        NormalNavKey.VersionsManager::class
++    )
++
++    private fun leaveVersionScreens() {
++        model.mainScreen.backStack.removeIf { it::class in versionScreens }
++    }
++
++    fun home() = model.mainScreen.clearWith(NormalNavKey.LauncherMain)
++
++    fun library() {
++        leaveVersionScreens()
++        model.mainScreen.removeAndNavigateTo(model.clearBeforeNavKeys, NormalNavKey.VersionsManager)
++    }
++
++    /** Opens a manager for the selected version, or the library when nothing is installed. */
++    private fun manage(screen: NormalNavKey.Versions) {
++        val selected = version ?: return library()
++        leaveVersionScreens()
++        val key = NestedNavKey.VersionSettings(selected)
++        key.backStack.add(screen)
++        model.mainScreen.removeAndNavigateTo(model.clearBeforeNavKeys, key)
++    }
++
++    fun mods() = manage(NormalNavKey.Versions.ModsManager)
++    fun resourcePacks() = manage(NormalNavKey.Versions.ResourcePackManager)
++    fun shaders() = manage(NormalNavKey.Versions.ShadersManager)
++
++    fun modpacks() {
++        leaveVersionScreens()
++        model.navigateToDownload(model.downloadModPackScreen)
++    }
++
++    fun downloads() {
++        leaveVersionScreens()
++        model.navigateToDownload()
++    }
++
++    fun settings() {
++        leaveVersionScreens()
++        model.mainScreen.removeAndNavigateTo(model.clearBeforeNavKeys, model.settingsScreen)
++    }
++
++    fun controls() {
++        model.settingsScreen.clearWith(NormalNavKey.Settings.ControlManager)
++        settings()
++    }
++}
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/nick/NickSidebar.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/nick/NickSidebar.kt
+new file mode 100644
+index 0000000..7ba6c87
+--- /dev/null
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/nick/NickSidebar.kt
+@@ -0,0 +1,146 @@
++package com.movtery.zalithlauncher.ui.screens.content.nick
++
++import androidx.compose.animation.animateColorAsState
++import androidx.compose.animation.core.animateDpAsState
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.fillMaxHeight
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.material3.Icon
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Surface
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.platform.LocalConfiguration
++import androidx.compose.ui.res.painterResource
++import androidx.compose.ui.res.stringResource
++import androidx.compose.ui.unit.dp
++import androidx.lifecycle.compose.collectAsStateWithLifecycle
++import com.movtery.zalithlauncher.R
++import com.movtery.zalithlauncher.game.version.installed.VersionsManager
++import com.movtery.zalithlauncher.ui.components.BackgroundCard
++import com.movtery.zalithlauncher.ui.screens.NestedNavKey
++import com.movtery.zalithlauncher.ui.screens.NormalNavKey
++import com.movtery.zalithlauncher.viewmodel.ScreenBackStackViewModel
++
++/** Main navigation. Shows labels on the home screen when there is room, icons elsewhere. */
++@Composable
++fun NickSidebar(
++    screenBackStackModel: ScreenBackStackViewModel,
++    modifier: Modifier = Modifier
++) {
++    val version by VersionsManager.currentVersion.collectAsStateWithLifecycle()
++    val navigator = NickNavigator(screenBackStackModel, version)
++
++    val key = screenBackStackModel.mainScreen.currentKey
++    val onHome = key == null || key is NormalNavKey.LauncherMain
++    val manager = (key as? NestedNavKey.VersionSettings)?.currentKey
++    val download = (key as? NestedNavKey.Download)?.currentKey
++    val setting = (key as? NestedNavKey.Settings)?.currentKey
++
++    val expanded = onHome && LocalConfiguration.current.screenWidthDp >= 720
++    val width by animateDpAsState(if (expanded) 156.dp else 56.dp, label = "nickSidebarWidth")
++
++    BackgroundCard(
++        modifier = modifier
++            .padding(start = 8.dp, top = 4.dp, bottom = 8.dp)
++            .width(width)
++            .fillMaxHeight(),
++        shape = MaterialTheme.shapes.large
++    ) {
++        Column(
++            modifier = Modifier
++                .verticalScroll(rememberScrollState())
++                .padding(4.dp),
++            verticalArrangement = Arrangement.spacedBy(2.dp)
++        ) {
++            NickNavItem(R.drawable.ic_home_filled, R.string.nick_nav_home, onHome, expanded, navigator::home)
++            NickNavItem(
++                R.drawable.ic_dashboard_outlined, R.string.nick_nav_library,
++                key is NormalNavKey.VersionsManager, expanded, navigator::library
++            )
++            NickNavItem(
++                R.drawable.ic_extension_outlined, R.string.nick_nav_mods,
++                manager is NormalNavKey.Versions.ModsManager, expanded, navigator::mods
++            )
++            NickNavItem(
++                R.drawable.ic_package_2_outlined, R.string.nick_nav_modpacks,
++                download is NestedNavKey.DownloadModPack, expanded, navigator::modpacks
++            )
++            NickNavItem(
++                R.drawable.ic_format_paint_outlined, R.string.nick_nav_resource_packs,
++                manager is NormalNavKey.Versions.ResourcePackManager, expanded, navigator::resourcePacks
++            )
++            NickNavItem(
++                R.drawable.ic_lightbulb, R.string.nick_nav_shaders,
++                manager is NormalNavKey.Versions.ShadersManager, expanded, navigator::shaders
++            )
++            NickNavItem(
++                R.drawable.ic_videogame_asset_outlined, R.string.nick_nav_controls,
++                setting is NormalNavKey.Settings.ControlManager, expanded, navigator::controls
++            )
++            NickNavItem(
++                R.drawable.ic_download_2_filled, R.string.nick_nav_downloads,
++                key is NestedNavKey.Download && download !is NestedNavKey.DownloadModPack,
++                expanded, navigator::downloads
++            )
++            NickNavItem(
++                R.drawable.ic_settings_filled, R.string.nick_nav_settings,
++                key is NestedNavKey.Settings && setting !is NormalNavKey.Settings.ControlManager,
++                expanded, navigator::settings
++            )
++        }
++    }
++}
++
++@Composable
++private fun NickNavItem(
++    icon: Int,
++    label: Int,
++    selected: Boolean,
++    expanded: Boolean,
++    onClick: () -> Unit
++) {
++    val accent = MaterialTheme.colorScheme.primary
++    val container by animateColorAsState(
++        if (selected) accent.copy(alpha = 0.18f) else Color.Transparent,
++        label = "nickNavContainer"
++    )
++    Surface(
++        onClick = onClick,
++        modifier = Modifier.fillMaxWidth(),
++        shape = MaterialTheme.shapes.medium,
++        color = container,
++        contentColor = if (selected) accent else MaterialTheme.colorScheme.onSurface
++    ) {
++        Row(
++            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
++            verticalAlignment = Alignment.CenterVertically
++        ) {
++            Icon(
++                modifier = Modifier.size(20.dp),
++                painter = painterResource(icon),
++                contentDescription = stringResource(label)
++            )
++            if (expanded) {
++                Spacer(Modifier.width(10.dp))
++                Text(
++                    text = stringResource(label),
++                    style = MaterialTheme.typography.labelMedium,
++                    maxLines = 1
++                )
++            }
++        }
++    }
++}
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/settings/LauncherSettingsScreen.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/settings/LauncherSettingsScreen.kt
+index 7c1ef81..7beec93 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/settings/LauncherSettingsScreen.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/content/settings/LauncherSettingsScreen.kt
+@@ -185,6 +185,7 @@ fun LauncherSettingsScreen(
+                                 ColorThemeType.URBAN_ASH -> stringResource(R.string.theme_color_urban_ash)
+                                 ColorThemeType.VERDANT_DAWN -> stringResource(R.string.theme_color_verdant_dawn)
+                                 ColorThemeType.CUSTOM -> stringResource(R.string.generic_custom)
++                                ColorThemeType.NICK_GLASS -> stringResource(R.string.nick_theme_glass)
+                             }
+                         },
+                         maxItemsInEachRow = 5,
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/main/MainScreen.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/main/MainScreen.kt
+index 6a51edf..29437b7 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/main/MainScreen.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/screens/main/MainScreen.kt
+@@ -18,6 +18,8 @@
+ 
+ package com.movtery.zalithlauncher.ui.screens.main
+ 
++import com.movtery.zalithlauncher.ui.theme.isNickGlass
++import com.movtery.zalithlauncher.ui.screens.content.nick.NickSidebar
+ import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+ import androidx.compose.animation.AnimatedVisibility
+ import androidx.compose.animation.Crossfade
+@@ -161,9 +163,12 @@ fun MainScreen(
+     val isBackgroundValid = LocalBackgroundViewModel.current?.isValid == true
+     val launcherBackgroundOpacity = LauncherSettings.launcherBackgroundOpacity.state.toFloat() / 100f
+ 
+-    val backgroundColor = if (isBackgroundValid) {
+-        backgroundColor().copy(alpha = launcherBackgroundOpacity)
+-    } else backgroundColor()
++    val glass = isNickGlass()
++    val backgroundColor = when {
++        isBackgroundValid -> backgroundColor().copy(alpha = launcherBackgroundOpacity)
++        glass -> backgroundColor().copy(alpha = 0.2f)
++        else -> backgroundColor()
++    }
+ 
+     Surface(
+         modifier = Modifier.fillMaxSize(),
+@@ -187,15 +192,6 @@ fun MainScreen(
+                     screenBackStackModel.mainScreen.backStack.removeFirstOrNull()
+                 },
+                 toMainScreen = toMainScreen,
+-                toSettingsScreen = {
+-                    screenBackStackModel.mainScreen.removeAndNavigateTo(
+-                        removes = screenBackStackModel.clearBeforeNavKeys,
+-                        screenKey = screenBackStackModel.settingsScreen
+-                    )
+-                },
+-                toDownloadScreen = {
+-                    screenBackStackModel.navigateToDownload()
+-                },
+                 toMultiplayerScreen = {
+                     screenBackStackModel.mainScreen.removeAndNavigateTo(
+                         removes = screenBackStackModel.clearBeforeNavKeys,
+@@ -219,16 +215,26 @@ fun MainScreen(
+                     .fillMaxWidth()
+                     .weight(1f)
+             ) {
+-                NavStateHost(rootKey = screenBackStackModel.mainScreen) {
+-                    NavigationUI(
+-                        modifier = Modifier.fillMaxSize(),
+-                        screenBackStackModel = screenBackStackModel,
+-                        toMainScreen = toMainScreen,
+-                        eventViewModel = eventViewModel,
+-                        modpackImportViewModel = modpackImportViewModel,
+-                        modifyVersionViewModel = modifyVersionViewModel,
+-                        submitError = submitError
+-                    )
++                Row(modifier = Modifier.fillMaxSize()) {
++                    NickSidebar(screenBackStackModel = screenBackStackModel)
++
++                    Box(
++                        modifier = Modifier
++                            .weight(1f)
++                            .fillMaxHeight()
++                    ) {
++                        NavStateHost(rootKey = screenBackStackModel.mainScreen) {
++                            NavigationUI(
++                                modifier = Modifier.fillMaxSize(),
++                                screenBackStackModel = screenBackStackModel,
++                                toMainScreen = toMainScreen,
++                                eventViewModel = eventViewModel,
++                                modpackImportViewModel = modpackImportViewModel,
++                                modifyVersionViewModel = modifyVersionViewModel,
++                                submitError = submitError
++                            )
++                        }
++                    }
+                 }
+ 
+                 TaskMenu(
+@@ -256,8 +262,6 @@ private fun <E: TitledNavKey> TopBar(
+     contentColor: Color,
+     onScreenBack: () -> Unit,
+     toMainScreen: () -> Unit,
+-    toSettingsScreen: () -> Unit,
+-    toDownloadScreen: () -> Unit,
+     toMultiplayerScreen: () -> Unit,
+     openFileManager: () -> Unit,
+     changeExpandedState: () -> Unit,
+@@ -265,8 +269,6 @@ private fun <E: TitledNavKey> TopBar(
+     val festivals = LocalFestivals.current
+ 
+     val inMultiplayerScreen = mainScreenKey is NormalNavKey.Multiplayer
+-    val inDownloadScreen = mainScreenKey is NestedNavKey.Download
+-    val inSettingsScreen = mainScreenKey is NestedNavKey.Settings
+ 
+     CompositionLocalProvider(
+         LocalContentColor provides contentColor
+@@ -341,9 +343,10 @@ private fun <E: TitledNavKey> TopBar(
+                 val maxLines = 1
+ 
+                 if (parent == null) {
++                    Column {
+                     if (festivals.isEmpty()) {
+                         Text(
+-                            text = BuildKeys.LAUNCHER_IDENTIFIER,
++                            text = BuildKeys.LAUNCHER_NAME,
+                             style = style,
+                             softWrap = softWarp,
+                             maxLines = maxLines
+@@ -355,6 +358,13 @@ private fun <E: TitledNavKey> TopBar(
+                             maxLines = maxLines
+                         )
+                     }
++                        Text(
++                            text = stringResource(R.string.nick_unofficial_notice),
++                            style = MaterialTheme.typography.labelSmall,
++                            softWrap = softWarp,
++                            maxLines = maxLines
++                        )
++                    }
+                 } else {
+                     val titleText = if (child != null) {
+                         androidText(parent, androidText(" - "), child)
+@@ -425,24 +435,6 @@ private fun <E: TitledNavKey> TopBar(
+                         if (!inMultiplayerScreen) toMultiplayerScreen()
+                     },
+                 )
+-
+-                TopBarRailItem(
+-                    selected = inDownloadScreen,
+-                    painter = painterResource(R.drawable.ic_download_2_filled),
+-                    text = stringResource(R.string.generic_download),
+-                    onClick = {
+-                        if (!inDownloadScreen) toDownloadScreen()
+-                    },
+-                )
+-
+-                TopBarRailItem(
+-                    selected = inSettingsScreen,
+-                    painter = painterResource(R.drawable.ic_settings_filled),
+-                    text = stringResource(R.string.generic_setting),
+-                    onClick = {
+-                        if (!inSettingsScreen) toSettingsScreen()
+-                    },
+-                )
+             }
+         }
+     }
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/theme/ColorTheme.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/theme/ColorTheme.kt
+index 3254fee..3955acf 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/theme/ColorTheme.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/theme/ColorTheme.kt
+@@ -39,5 +39,6 @@ enum class ColorThemeType {
+     VERDANTFIELD,
+     URBAN_ASH,
+     VERDANT_DAWN,
+-    CUSTOM
++    CUSTOM,
++    NICK_GLASS
+ }
+\ No newline at end of file
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/theme/NativeThemeUtils.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/theme/NativeThemeUtils.kt
+index ced7f92..7d9b921 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/theme/NativeThemeUtils.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/theme/NativeThemeUtils.kt
+@@ -212,6 +212,7 @@ private fun getPredefinedSeedColor(theme: ColorThemeType, darkTheme: Boolean): I
+         ColorThemeType.VERDANTFIELD -> if (darkTheme) 0xFFD2C972.toInt() else 0xFF676014.toInt()
+         ColorThemeType.URBAN_ASH -> if (darkTheme) 0xFFC7C6C6.toInt() else 0xFF5E5E5F.toInt()
+         ColorThemeType.VERDANT_DAWN -> if (darkTheme) 0xFF8ED88E.toInt() else 0xFF004814.toInt()
++        ColorThemeType.NICK_GLASS -> 0xFF7DD3FC.toInt()
+         else -> 0xFFA63A17.toInt()
+     }
+ }
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/theme/NickGlass.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/theme/NickGlass.kt
+new file mode 100644
+index 0000000..d11aae7
+--- /dev/null
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/theme/NickGlass.kt
+@@ -0,0 +1,45 @@
++package com.movtery.zalithlauncher.ui.theme
++
++import androidx.compose.foundation.BorderStroke
++import androidx.compose.material3.darkColorScheme
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.unit.dp
++import com.movtery.zalithlauncher.setting.LauncherSettings
++
++/** Dark glass palette with a sky blue accent. */
++val nickGlassScheme = darkColorScheme(
++    primary = Color(0xFF7DD3FC),
++    onPrimary = Color(0xFF00344D),
++    primaryContainer = Color(0xFF0C4A6E),
++    onPrimaryContainer = Color(0xFFD6F0FF),
++    secondary = Color(0xFFA9CCE3),
++    onSecondary = Color(0xFF0B3348),
++    secondaryContainer = Color(0xFF1D4560),
++    onSecondaryContainer = Color(0xFFD3EBFA),
++    tertiary = Color(0xFFB9A4FF),
++    onTertiary = Color(0xFF24135E),
++    background = Color(0xFF0D121A),
++    onBackground = Color(0xFFEAF0F6),
++    surface = Color(0xFF111720),
++    onSurface = Color(0xFFEAF0F6),
++    surfaceVariant = Color(0xFF232C38),
++    onSurfaceVariant = Color(0xFFBCC6D2),
++    surfaceDim = Color(0xFF0D121A),
++    surfaceBright = Color(0xFF1D2632),
++    surfaceContainerLowest = Color(0xFF090D13),
++    surfaceContainerLow = Color(0xFF111720),
++    surfaceContainer = Color(0xFF141B25),
++    surfaceContainerHigh = Color(0xFF1B2330),
++    surfaceContainerHighest = Color(0xFF242E3C),
++    outline = Color(0xFF5B6777),
++    outlineVariant = Color(0xFF2E3846),
++)
++
++@Composable
++fun isNickGlass(): Boolean = LauncherSettings.launcherColorTheme.state == ColorThemeType.NICK_GLASS
++
++/** Thin light edge that makes a translucent panel read as glass. No blur, so it costs almost nothing. */
++@Composable
++fun nickGlassBorder(): BorderStroke? =
++    if (isNickGlass()) BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)) else null
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/theme/Theme.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/theme/Theme.kt
+index 129ac01..ac832ca 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/theme/Theme.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/ui/theme/Theme.kt
+@@ -623,6 +623,8 @@ fun ZalithLauncherTheme(
+                 if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+             }
+ 
++            colorTheme == ColorThemeType.NICK_GLASS -> nickGlassScheme
++
+             darkTheme -> when (colorTheme) {
+                 ColorThemeType.EMBERMIRE -> embermireDark
+                 ColorThemeType.VELVET_ROSE -> velvetRoseDark
+diff --git a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/viewmodel/BackgroundViewModel.kt b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/viewmodel/BackgroundViewModel.kt
+index fcafabb..f825dcd 100644
+--- a/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/viewmodel/BackgroundViewModel.kt
++++ b/ZalithLauncher/src/main/java/com/movtery/zalithlauncher/viewmodel/BackgroundViewModel.kt
+@@ -18,6 +18,7 @@
+ 
+ package com.movtery.zalithlauncher.viewmodel
+ 
++import com.movtery.zalithlauncher.ui.theme.isNickGlass
+ import android.content.Context
+ import android.net.Uri
+ import androidx.compose.runtime.Composable
+@@ -235,7 +236,8 @@ fun <E> influencedByBackground(
+     enabled: Boolean = true
+ ): E {
+     return if (enabled) {
+-        if (LocalBackgroundViewModel.current?.isValid == true) {
++        val background = LocalBackgroundViewModel.current
++        if (background != null && (background.isValid || isNickGlass())) {
+             influenced
+         } else {
+             value
+@@ -247,5 +249,6 @@ fun <E> influencedByBackground(
+ 
+ @Composable
+ fun backgroundVisible(): Boolean {
+-    return LocalBackgroundViewModel.current?.isValid == true && LauncherSettings.launcherBackgroundOpacity.state < 100
++    val background = LocalBackgroundViewModel.current ?: return false
++    return (background.isValid || isNickGlass()) && LauncherSettings.launcherBackgroundOpacity.state < 100
+ }
+\ No newline at end of file
+diff --git a/ZalithLauncher/src/main/res/drawable-nodpi/nick_glass_bg.webp b/ZalithLauncher/src/main/res/drawable-nodpi/nick_glass_bg.webp
+new file mode 100644
+index 0000000000000000000000000000000000000000..d2669bb05fd020b50a10f3ea2ba65c98369722ac
+GIT binary patch
+literal 5778
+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
+
+literal 0
+HcmV?d00001
+
+diff --git a/ZalithLauncher/src/main/res/values/strings.xml b/ZalithLauncher/src/main/res/values/strings.xml
+index 2558a9e..6e37f26 100644
+--- a/ZalithLauncher/src/main/res/values/strings.xml
++++ b/ZalithLauncher/src/main/res/values/strings.xml
+@@ -3307,4 +3307,21 @@
+     <string name="nick_crash_incompatible_mods">Possible cause: some mods do not work together or with this game version.</string>
+     <string name="nick_crash_mixin">Possible cause: a mod failed to patch the game. Check that your mods match this version.</string>
+     <string name="nick_crash_graphics">Possible cause: the renderer could not start. Try another renderer.</string>
++    <string name="nick_unofficial_notice" translatable="false">Unofficial Modified Version</string>
++    <string name="nick_theme_glass" translatable="false">Nick Glass</string>
++    <string name="nick_nav_home" translatable="false">Home</string>
++    <string name="nick_nav_library" translatable="false">Library</string>
++    <string name="nick_nav_mods" translatable="false">Mods</string>
++    <string name="nick_nav_modpacks" translatable="false">Modpacks</string>
++    <string name="nick_nav_resource_packs" translatable="false">Resource Packs</string>
++    <string name="nick_nav_shaders" translatable="false">Shaders</string>
++    <string name="nick_nav_controls" translatable="false">Controls</string>
++    <string name="nick_nav_downloads" translatable="false">Downloads</string>
++    <string name="nick_nav_settings" translatable="false">Settings</string>
++    <string name="nick_welcome" translatable="false">Welcome back!</string>
++    <string name="nick_ready" translatable="false">Ready to play?</string>
++    <string name="nick_play" translatable="false">Play</string>
++    <string name="nick_install" translatable="false">Install a version</string>
++    <string name="nick_classic" translatable="false">Classic cards</string>
++    <string name="nick_back_home" translatable="false">Glass home</string>
+ </resources>
