@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import com.movtery.zalithlauncher.nickmusic.NickMusicDialog
+import com.movtery.zalithlauncher.nickopt.NickOptimizerDialog
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -74,6 +75,7 @@ fun NickHome(
     val version by VersionsManager.currentVersion.collectAsStateWithLifecycle()
     val navigator = NickNavigator(backStackViewModel, version)
     var showMusic by rememberSaveable { mutableStateOf(false) }
+    var showOptimizer by rememberSaveable { mutableStateOf(false) }
     var showThemes by rememberSaveable { mutableStateOf(false) }
     var showClient by rememberSaveable { mutableStateOf(false) }
     val theme = NickThemes.active
@@ -156,8 +158,9 @@ fun NickHome(
                     NickTile(R.drawable.ic_music_note, R.string.nick_nav_music) { showMusic = true }
                     NickTile(R.drawable.ic_format_paint_outlined, R.string.nick_nav_themes) { showThemes = true }
                 }
-                Row {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     NickTile(R.drawable.ic_extension_outlined, R.string.nick_nav_client) { showClient = true }
+                    NickTile(R.drawable.ic_dashboard_outlined, R.string.nick_nav_optimizer) { showOptimizer = true }
                 }
                 TextButton(modifier = Modifier.align(Alignment.End), onClick = onShowCards) {
                     Text(stringResource(R.string.nick_classic), color = Color.White)
@@ -168,6 +171,9 @@ fun NickHome(
 
     if (showMusic) {
         NickMusicDialog(onDismiss = { showMusic = false })
+    }
+    if (showOptimizer) {
+        NickOptimizerDialog(version = version, onDismiss = { showOptimizer = false })
     }
     if (showThemes) {
         NickThemeGallery(onDismiss = { showThemes = false })

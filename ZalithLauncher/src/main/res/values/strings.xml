@@ -3384,5 +3384,11 @@
     <string name="nick_hud_session" translatable="false">Nick HUD: play time</string>
     <string name="nick_client_hint" translatable="false">Real mods from Modrinth for Fabric. Tap one, pick the file that matches your game version, then install. Some servers ban zoom or freelook style mods, so check their rules.</string>
     <string name="nick_client_close" translatable="false">Close</string>
+    <string name="nick_nav_optimizer" translatable="false">Optimizer</string>
+    <string name="nick_music_online" translatable="false">Online</string>
+    <string name="nick_music_recent" translatable="false">Recent</string>
+    <string name="nick_music_no_recent" translatable="false">Nothing played yet.</string>
+    <string name="nick_music_online_hint" translatable="false">Search song or artist (Audius)</string>
+    <string name="nick_music_online_failed" translatable="false">Could not reach Audius. Check your internet.</string>
     <string name="nick_back_home" translatable="false">Glass home</string>
 </resources>

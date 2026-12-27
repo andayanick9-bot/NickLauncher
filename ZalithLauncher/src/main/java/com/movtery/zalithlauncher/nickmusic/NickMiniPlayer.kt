@@ -2,6 +2,27 @@ package com.movtery.zalithlauncher.nickmusic
 
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
+import kotlin.math.sin
+import kotlin.math.abs
+import kotlinx.coroutines.delay
+import coil3.compose.AsyncImage
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -32,6 +53,16 @@ import com.movtery.zalithlauncher.ui.components.FloatingBall
 @Composable
 fun NickArtwork(size: Dp) {
     val bytes = NickMusic.artwork
+    val url = NickMusic.artworkUrl
+    if (bytes == null && url.startsWith("http")) {
+        AsyncImage(
+            modifier = Modifier.size(size).clip(MaterialTheme.shapes.small),
+            model = url,
+            contentDescription = null,
+            contentScale = ContentScale.Crop
+        )
+        return
+    }
     val image = remember(bytes) {
         bytes?.let {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -63,25 +94,28 @@ fun NickArtwork(size: Dp) {
 fun NickMiniPlayer() {
     if (!NickMusic.hasMedia) return
     val context = LocalContext.current
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    var showLyrics by remember { mutableStateOf(false) }
 
     FloatingBall(
         position = GameUiSettings.musicPlayerPos.state,
         onPositionChanged = { GameUiSettings.musicPlayerPos.updateState(it) },
-        onSavePos = { GameUiSettings.musicPlayerPos.save() }
+        onSavePos = { GameUiSettings.musicPlayerPos.save() },
+        color = Color.Black.copy(alpha = GameUiSettings.hudOpacity.state / 100f)
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            NickArtwork(32.dp)
-            Column(modifier = Modifier.padding(start = 8.dp).width(110.dp)) {
-                Text(
-                    text = NickMusic.title,
-                    style = MaterialTheme.typography.labelMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (NickMusic.artist.isNotEmpty()) {
+        Column(modifier = Modifier.width(230.dp).padding(horizontal = 8.dp, vertical = 4.dp)) {
+            Row(
+                modifier = Modifier.clickable { expanded = !expanded },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                NickArtwork(34.dp)
+                Column(modifier = Modifier.weight(1f).padding(horizontal = 8.dp)) {
+                    Text(
+                        text = NickMusic.title,
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                     Text(
                         text = NickMusic.artist,
                         style = MaterialTheme.typography.labelSmall,
@@ -89,22 +123,71 @@ fun NickMiniPlayer() {
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+                Bars()
             }
-            NickIconButton(R.drawable.ic_skip_previous_filled, R.string.nick_music_previous) {
-                NickMusic.previous(context)
+            Progress()
+            if (expanded) {
+                Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                    NickIconButton(R.drawable.ic_skip_previous_filled, R.string.nick_music_previous) {
+                        NickMusic.previous(context)
+                    }
+                    NickIconButton(
+                        if (NickMusic.isPlaying) R.drawable.ic_pause_filled else R.drawable.ic_play_arrow_filled,
+                        R.string.nick_music_play_pause
+                    ) {
+                        NickMusic.toggle(context)
+                    }
+                    NickIconButton(R.drawable.ic_skip_next_filled, R.string.nick_music_next) {
+                        NickMusic.next(context)
+                    }
+                    TextButton(onClick = { showLyrics = true }) { Text("Lyrics") }
+                    NickIconButton(R.drawable.ic_close, R.string.nick_music_close) {
+                        NickMusic.stop(context)
+                    }
+                }
             }
-            NickIconButton(
-                if (NickMusic.isPlaying) R.drawable.ic_pause_filled else R.drawable.ic_play_arrow_filled,
-                R.string.nick_music_play_pause
-            ) {
-                NickMusic.toggle(context)
-            }
-            NickIconButton(R.drawable.ic_skip_next_filled, R.string.nick_music_next) {
-                NickMusic.next(context)
-            }
-            NickIconButton(R.drawable.ic_close, R.string.nick_music_close) {
-                NickMusic.stop(context)
-            }
+        }
+    }
+
+    if (showLyrics) NickLyricsDialog { showLyrics = false }
+}
+
+@Composable
+private fun Progress() {
+    var progress by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(NickMusic.isPlaying, NickMusic.currentUri) {
+        do {
+            val length = NickMusic.duration()
+            progress = if (length > 0) NickMusic.position().toFloat() / length else 0f
+            delay(500)
+        } while (NickMusic.isPlaying)
+    }
+    LinearProgressIndicator(
+        progress = { progress },
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp).height(2.dp)
+    )
+}
+
+/** Moving bars while music plays. Decoration only: reading the real sound needs the microphone permission. */
+@Composable
+private fun Bars() {
+    var step by remember { mutableIntStateOf(0) }
+    val playing = NickMusic.isPlaying
+    LaunchedEffect(playing) {
+        while (playing) {
+            delay(120)
+            step++
+        }
+    }
+    val color = MaterialTheme.colorScheme.primary
+    Canvas(modifier = Modifier.size(20.dp)) {
+        repeat(4) { i ->
+            val level = if (playing) 0.25f + 0.75f * abs(sin(step * 0.7f + i * 1.9f)) else 0.2f
+            drawRect(
+                color = color,
+                topLeft = Offset(i * size.width / 4f, size.height * (1f - level)),
+                size = Size(size.width / 6f, size.height * level)
+            )
         }
     }
 }

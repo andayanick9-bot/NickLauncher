@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -28,6 +29,24 @@ class NickMusicService : MediaSessionService() {
             .build()
         player.setAudioAttributes(attributes, true)
         player.setWakeMode(C.WAKE_MODE_NETWORK)
+
+        //one writer for the recently played list, whichever process chose the song
+        player.addListener(object : Player.Listener {
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                val item = mediaItem ?: return
+                val data = item.mediaMetadata
+                NickHistory.addSong(
+                    this@NickMusicService,
+                    NickTrack(
+                        uri = item.mediaId,
+                        title = data.title?.toString().orEmpty(),
+                        artist = data.artist?.toString().orEmpty(),
+                        radio = data.isBrowsable == true,
+                        art = data.artworkUri?.toString().orEmpty()
+                    )
+                )
+            }
+        })
 
         session = MediaSession.Builder(this, player)
             .setCallback(object : MediaSession.Callback {

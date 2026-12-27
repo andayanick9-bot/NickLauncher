@@ -113,6 +113,8 @@ object MCOptions {
             ?: emptyList()
     }
 
+    fun remove(key: String) = parameterMap.remove(key)
+
     fun containsKey(key: String): Boolean = parameterMap.containsKey(key)
 
     fun save() {

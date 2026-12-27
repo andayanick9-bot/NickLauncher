@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -20,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -29,6 +31,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -44,15 +47,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.media3.common.Player
+import coil3.compose.AsyncImage
 import com.movtery.zalithlauncher.R
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private enum class MusicTab(val label: Int) {
+    ONLINE(R.string.nick_music_online),
     SONGS(R.string.nick_music_songs),
     FAVORITES(R.string.nick_music_favorites),
     PLAYLISTS(R.string.nick_music_playlists),
+    RECENT(R.string.nick_music_recent),
     RADIO(R.string.nick_music_radio)
 }
 
@@ -60,7 +68,7 @@ private enum class MusicTab(val label: Int) {
 fun NickMusicDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var tab by rememberSaveable { mutableStateOf(MusicTab.SONGS) }
+    var tab by rememberSaveable { mutableStateOf(MusicTab.ONLINE) }
 
     LaunchedEffect(Unit) {
         NickLibrary.load(context)
@@ -108,12 +116,29 @@ fun NickMusicDialog(onDismiss: () -> Unit) {
                     }
 
                     when (tab) {
+                        MusicTab.ONLINE -> Online()
+                        MusicTab.RECENT -> TrackList(
+                            tracks = remember(NickMusic.currentUri) { NickHistory.songs(context) },
+                            empty = R.string.nick_music_no_recent
+                        )
                         MusicTab.SONGS -> {
-                            TextButton(onClick = { picker.launch(arrayOf("audio/*")) }) {
-                                Text(stringResource(R.string.nick_music_add))
+                            var filter by rememberSaveable { mutableStateOf("") }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                OutlinedTextField(
+                                    modifier = Modifier.weight(1f),
+                                    value = filter,
+                                    onValueChange = { filter = it },
+                                    singleLine = true,
+                                    label = { Text(stringResource(R.string.nick_music_search)) }
+                                )
+                                TextButton(onClick = { picker.launch(arrayOf("audio/*")) }) {
+                                    Text(stringResource(R.string.nick_music_add))
+                                }
                             }
                             TrackList(
-                                tracks = NickLibrary.tracks.filter { !it.radio },
+                                tracks = NickLibrary.tracks.filter {
+                                    !it.radio && "${it.title} ${it.artist}".contains(filter.trim(), ignoreCase = true)
+                                },
                                 empty = R.string.nick_music_empty,
                                 onRemove = { NickLibrary.remove(context, it.uri) }
                             )
@@ -187,6 +212,9 @@ private fun NowPlaying(modifier: Modifier) {
                 NickMusic.cycleRepeat(context)
             }
         }
+        var showLyrics by remember { mutableStateOf(false) }
+        TextButton(onClick = { showLyrics = true }) { Text("Lyrics") }
+        if (showLyrics) NickLyricsDialog { showLyrics = false }
         Text(stringResource(R.string.nick_music_volume), style = MaterialTheme.typography.labelSmall)
         Slider(
             value = NickMusic.volume,
@@ -226,6 +254,13 @@ private fun TrackRow(track: NickTrack, onPlay: () -> Unit, onRemove: (() -> Unit
         modifier = Modifier.fillMaxWidth().clickable(onClick = onPlay),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        if (track.art.startsWith("http")) {
+            AsyncImage(
+                modifier = Modifier.padding(end = 8.dp).size(40.dp),
+                model = track.art,
+                contentDescription = null
+            )
+        }
         Column(modifier = Modifier.weight(1f).padding(vertical = 6.dp)) {
             Text(
                 text = track.title,
@@ -249,7 +284,7 @@ private fun TrackRow(track: NickTrack, onPlay: () -> Unit, onRemove: (() -> Unit
                         DropdownMenuItem(
                             text = { Text(name) },
                             onClick = {
-                                NickLibrary.addToPlaylist(context, name, track.uri)
+                                NickLibrary.addToPlaylist(context, name, track)
                                 menu = false
                             }
                         )
@@ -311,6 +346,76 @@ private fun Playlists() {
             empty = R.string.nick_music_playlist_empty,
             onRemove = { NickLibrary.removeFromPlaylist(context, selected, it.uri) }
         )
+    }
+}
+
+/** Searches Audius while the user types; with nothing typed it shows what is trending. */
+@Composable
+private fun Online() {
+    val context = LocalContext.current
+    var query by rememberSaveable { mutableStateOf("") }
+    var results by remember { mutableStateOf<List<NickTrack>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var attempt by remember { mutableIntStateOf(0) }
+    val recent = remember(results) { NickHistory.searches(context) }
+
+    LaunchedEffect(query, attempt) {
+        //waits for a pause in typing, and a newer search cancels this one
+        delay(500)
+        loading = true
+        error = null
+        try {
+            results = NickAudius.search(query)
+            NickHistory.addSearch(context, query)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            results = emptyList()
+            error = e.message ?: e.javaClass.simpleName
+        }
+        loading = false
+    }
+
+    LazyColumn(modifier = Modifier.fillMaxWidth()) {
+        item {
+            OutlinedTextField(
+                modifier = Modifier.fillMaxWidth(),
+                value = query,
+                onValueChange = { query = it },
+                singleLine = true,
+                label = { Text(stringResource(R.string.nick_music_online_hint)) }
+            )
+        }
+        if (query.isBlank() && recent.isNotEmpty()) {
+            item {
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    recent.forEach {
+                        FilterChip(selected = false, onClick = { query = it }, label = { Text(it) })
+                    }
+                }
+            }
+        }
+        if (loading) item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(8.dp)) }
+        error?.let {
+            item {
+                Text(stringResource(R.string.nick_music_online_failed) + " ($it)")
+                TextButton(onClick = { attempt++ }) { Text(stringResource(R.string.nick_music_search)) }
+            }
+        }
+        if (!loading && error == null && results.isEmpty()) {
+            item { Text(stringResource(R.string.nick_music_no_results)) }
+        }
+        items(results) { song ->
+            TrackRow(
+                track = song,
+                onPlay = { NickMusic.play(context, results, results.indexOf(song)) },
+                onRemove = null
+            )
+        }
     }
 }
 

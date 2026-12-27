@@ -15,7 +15,9 @@ data class NickTrack(
     val title: String,
     val artist: String = "",
     val favorite: Boolean = false,
-    val radio: Boolean = false
+    val radio: Boolean = false,
+    /** Web address of the cover picture, empty for files */
+    val art: String = ""
 )
 
 /** The user's songs, saved stations and playlists. Stored as JSON in the app's preferences. */
@@ -48,7 +50,7 @@ object NickLibrary {
                 tracks.add(
                     NickTrack(
                         o.getString("uri"), o.getString("title"), o.optString("artist"),
-                        o.optBoolean("favorite"), o.optBoolean("radio")
+                        o.optBoolean("favorite"), o.optBoolean("radio"), o.optString("art")
                     )
                 )
             }
@@ -65,7 +67,7 @@ object NickLibrary {
         tracks.forEach {
             list.put(
                 JSONObject().put("uri", it.uri).put("title", it.title).put("artist", it.artist)
-                    .put("favorite", it.favorite).put("radio", it.radio)
+                    .put("favorite", it.favorite).put("radio", it.radio).put("art", it.art)
             )
         }
         val saved = JSONObject()
@@ -138,8 +140,11 @@ object NickLibrary {
         save(context)
     }
 
-    fun addToPlaylist(context: Context, name: String, uri: String) {
+    /** Songs found online are saved to the library when they join a playlist. */
+    fun addToPlaylist(context: Context, name: String, track: NickTrack) {
+        val uri = track.uri
         val current = playlists[name] ?: return
+        if (tracks.none { it.uri == uri }) tracks.add(track)
         if (uri !in current) playlists[name] = current + uri
         save(context)
     }

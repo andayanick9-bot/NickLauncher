@@ -80,6 +80,12 @@ object LauncherSettings : SettingsRegistry() {
     /** Looks the user saved, one per line. */
     val nickSavedThemes = stringSetting("nickSavedThemes", "")
 
+    /** Nick optimizer: enabled modules, the selected preset and the user's presets */
+    val nickOptState = stringSetting("nickOptState", "")
+    val nickOptPreset = stringSetting("nickOptPreset", "")
+    val nickOptCustom = stringSetting("nickOptCustom", "")
+    val nickOptConfirm = boolSetting("nickOptConfirm", true)
+
     /**
      * 启用页面切换动画
      */

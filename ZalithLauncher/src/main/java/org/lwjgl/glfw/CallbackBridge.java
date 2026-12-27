@@ -193,7 +193,23 @@ public class CallbackBridge {
         SDLActivity.onNativeMouse(0, MotionEvent.ACTION_MOVE, x, y, true);
     }
 
+    /** Keys held now, for the Nick keystrokes display: W A S D space shift left right. */
+    public static volatile int nickHeld;
+
+    private static synchronized void nickHold(int bit, boolean isDown) {
+        nickHeld = isDown ? nickHeld | (1 << bit) : nickHeld & ~(1 << bit);
+    }
+
     public static void sendKeycode(int keycode, char keychar, int scancode, int modifiers, boolean isDown) {
+        switch (keycode) {
+            case 87: nickHold(0, isDown); break;
+            case 65: nickHold(1, isDown); break;
+            case 83: nickHold(2, isDown); break;
+            case 68: nickHold(3, isDown); break;
+            case 32: nickHold(4, isDown); break;
+            case 340: nickHold(5, isDown); break;
+            default: break;
+        }
         if (keycode > LwjglGlfwKeycode.GLFW_KEY_UNKNOWN && keycode <= LwjglGlfwKeycode.GLFW_KEY_LAST) {
             nativeSendKey(keycode, scancode, isDown ? 1 : 0, modifiers);
         }
@@ -262,6 +278,8 @@ public class CallbackBridge {
         //GLFW numbers: 0 is the left button, 1 the right one
         if (isDown && button == 0) nickLeftClicks.incrementAndGet();
         if (isDown && button == 1) nickRightClicks.incrementAndGet();
+        if (button == 0) nickHold(6, isDown);
+        if (button == 1) nickHold(7, isDown);
         // if (isGrabbing()) DEBUG_STRING.append("MouseGrabStrace: " + android.util.Log.getStackTraceString(new Throwable()) + "\n");
         nativeSendMouseButton(button, isDown ? 1 : 0, modifiers);
         // SDL 输入双路（按键状态累积后一次性上报，SDL 需要 MotionEvent.getButtonState()）

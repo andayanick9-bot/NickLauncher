@@ -42,7 +42,19 @@ object NickMusic {
     var failed by mutableStateOf(false)
         private set
 
+    var artworkUrl by mutableStateOf("")
+        private set
+
     private var future: ListenableFuture<MediaController>? = null
+    private var controller: MediaController? = null
+
+    /** Playback position of the current song, in milliseconds. */
+    fun position(): Long = controller?.currentPosition ?: 0L
+
+    /** Length of the current song, 0 when unknown (radio). */
+    fun duration(): Long = controller?.duration?.takeIf { it > 0 } ?: 0L
+
+    fun seekTo(context: Context, positionMs: Long) = connect(context) { it.seekTo(positionMs) }
 
     fun connect(context: Context, then: (MediaController) -> Unit = {}) {
         val app = context.applicationContext
@@ -51,6 +63,7 @@ object NickMusic {
         ).setListener(object : MediaController.Listener {
             override fun onDisconnected(controller: MediaController) {
                 future = null
+                this@NickMusic.controller = null
                 hasMedia = false
                 isPlaying = false
             }
@@ -62,6 +75,7 @@ object NickMusic {
                     future = null
                     failed = true
                 } else {
+                    this.controller = controller
                     controller.addListener(object : Player.Listener {
                         override fun onEvents(player: Player, events: Player.Events) = sync(player)
                     })
@@ -79,6 +93,7 @@ object NickMusic {
         title = metadata.title?.toString().orEmpty()
         artist = metadata.artist?.toString().orEmpty()
         artwork = metadata.artworkData
+        artworkUrl = metadata.artworkUri?.toString().orEmpty()
         currentUri = player.currentMediaItem?.mediaId.orEmpty()
         hasMedia = player.mediaItemCount > 0
         isPlaying = player.isPlaying
@@ -98,6 +113,8 @@ object NickMusic {
                 MediaMetadata.Builder()
                     .setTitle(track.title)
                     .setArtist(track.artist.ifEmpty { null })
+                    .setArtworkUri(track.art.takeIf { it.startsWith("http") }?.let(Uri::parse))
+                    .setIsBrowsable(track.radio)
                     .build()
             )
             .build()
