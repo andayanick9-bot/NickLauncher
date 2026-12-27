@@ -52,6 +52,16 @@ import com.movtery.zalithlauncher.ui.components.FloatingBall
 /** Album art of the current song, or a note icon when the file has none. */
 @Composable
 fun NickArtwork(size: Dp) {
+    val other = NickPlaying.externalArt
+    if (NickPlaying.isExternal && other != null) {
+        Image(
+            modifier = Modifier.size(size).clip(MaterialTheme.shapes.small),
+            bitmap = remember(other) { other.asImageBitmap() },
+            contentDescription = null,
+            contentScale = ContentScale.Crop
+        )
+        return
+    }
     val bytes = NickMusic.artwork
     val url = NickMusic.artworkUrl
     if (bytes == null && url.startsWith("http")) {
@@ -92,7 +102,8 @@ fun NickArtwork(size: Dp) {
 /** Draggable player shown over the launcher and the game while something is queued. */
 @Composable
 fun NickMiniPlayer() {
-    if (!NickMusic.hasMedia) return
+    NickPlaying.Watch()
+    if (!NickPlaying.active) return
     val context = LocalContext.current
     var expanded by rememberSaveable { mutableStateOf(false) }
     var showLyrics by remember { mutableStateOf(false) }
@@ -111,13 +122,13 @@ fun NickMiniPlayer() {
                 NickArtwork(34.dp)
                 Column(modifier = Modifier.weight(1f).padding(horizontal = 8.dp)) {
                     Text(
-                        text = NickMusic.title,
+                        text = NickPlaying.title,
                         style = MaterialTheme.typography.labelMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = NickMusic.artist,
+                        text = NickPlaying.artist,
                         style = MaterialTheme.typography.labelSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -129,20 +140,22 @@ fun NickMiniPlayer() {
             if (expanded) {
                 Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                     NickIconButton(R.drawable.ic_skip_previous_filled, R.string.nick_music_previous) {
-                        NickMusic.previous(context)
+                        NickPlaying.previous(context)
                     }
                     NickIconButton(
-                        if (NickMusic.isPlaying) R.drawable.ic_pause_filled else R.drawable.ic_play_arrow_filled,
+                        if (NickPlaying.isPlaying) R.drawable.ic_pause_filled else R.drawable.ic_play_arrow_filled,
                         R.string.nick_music_play_pause
                     ) {
-                        NickMusic.toggle(context)
+                        NickPlaying.toggle(context)
                     }
                     NickIconButton(R.drawable.ic_skip_next_filled, R.string.nick_music_next) {
-                        NickMusic.next(context)
+                        NickPlaying.next(context)
                     }
                     TextButton(onClick = { showLyrics = true }) { Text("Lyrics") }
-                    NickIconButton(R.drawable.ic_close, R.string.nick_music_close) {
-                        NickMusic.stop(context)
+                    if (!NickPlaying.isExternal) {
+                        NickIconButton(R.drawable.ic_close, R.string.nick_music_close) {
+                            NickMusic.stop(context)
+                        }
                     }
                 }
             }
@@ -155,12 +168,12 @@ fun NickMiniPlayer() {
 @Composable
 private fun Progress() {
     var progress by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(NickMusic.isPlaying, NickMusic.currentUri) {
+    LaunchedEffect(NickPlaying.isPlaying, NickPlaying.key) {
         do {
-            val length = NickMusic.duration()
-            progress = if (length > 0) NickMusic.position().toFloat() / length else 0f
+            val length = NickPlaying.duration()
+            progress = if (length > 0) NickPlaying.position().toFloat() / length else 0f
             delay(500)
-        } while (NickMusic.isPlaying)
+        } while (NickPlaying.isPlaying)
     }
     LinearProgressIndicator(
         progress = { progress },
@@ -172,7 +185,7 @@ private fun Progress() {
 @Composable
 private fun Bars() {
     var step by remember { mutableIntStateOf(0) }
-    val playing = NickMusic.isPlaying
+    val playing = NickPlaying.isPlaying
     LaunchedEffect(playing) {
         while (playing) {
             delay(120)

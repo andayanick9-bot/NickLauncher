@@ -212,6 +212,8 @@ private fun NowPlaying(modifier: Modifier) {
                 NickMusic.cycleRepeat(context)
             }
         }
+        NickPlaying.Watch()
+        NickLyricLine()
         var showLyrics by remember { mutableStateOf(false) }
         TextButton(onClick = { showLyrics = true }) { Text("Lyrics") }
         if (showLyrics) NickLyricsDialog { showLyrics = false }

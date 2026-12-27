@@ -72,6 +72,7 @@ object GameUiSettings : SettingsRegistry() {
 
     /** Nick in-game lyrics */
     val lyricsOn = boolSetting("nickLyricsOn", true)
+    val lyricsOnline = boolSetting("nickLyricsOnline", false)
     val lyricsSize = intSetting("nickLyricsSize", 16, 10..36)
     val lyricsOpacity = intSetting("nickLyricsOpacity", 80, 20..100)
     val lyricsSpeed = intSetting("nickLyricsSpeed", 100, 0..300)

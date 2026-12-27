@@ -4,6 +4,8 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,6 +21,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import com.movtery.zalithlauncher.setting.GameUiSettings
 import kotlinx.coroutines.delay
 import kotlin.math.sin
@@ -35,35 +38,76 @@ private class Look(
     val glow: Boolean
 )
 
+/** The current song's lyrics: saved ones first, then online when the user allowed it. */
+@Composable
+fun rememberLyrics(): List<LyricLine> {
+    val context = LocalContext.current
+    val key = NickPlaying.key
+    val revision = NickLyrics.revision
+    val online = GameUiSettings.lyricsOnline.state
+    var lines by remember(key) { mutableStateOf<List<LyricLine>>(emptyList()) }
+    LaunchedEffect(key, revision, online) {
+        lines = NickLyrics.load(context, key)
+        if (lines.isEmpty() && online) {
+            //the length arrives a moment after the song starts
+            delay(1500)
+            if (NickLrcLib.fetch(context, key, NickPlaying.title, NickPlaying.artist, NickPlaying.duration())) {
+                lines = NickLyrics.load(context, key)
+            }
+        }
+    }
+    return lines
+}
+
+/** The line being sung, shown in the launcher's player. */
+@Composable
+fun NickLyricLine() {
+    val lines = rememberLyrics()
+    if (lines.isEmpty()) return
+    var text by remember { mutableStateOf("") }
+    LaunchedEffect(lines) {
+        while (true) {
+            text = lines.getOrNull(NickLyrics.indexAt(lines, NickPlaying.position()))?.text.orEmpty()
+            delay(250)
+        }
+    }
+    Text(
+        text = text.ifEmpty { "\u266a" },
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        textAlign = TextAlign.Center
+    )
+}
+
 /**
  * Synced lyrics drawn over the game. It takes no touches, so the controls under it keep
  * working, and it only redraws while a song with lyrics is playing.
  */
 @Composable
 fun NickLyricsOverlay() {
-    if (!GameUiSettings.lyricsOn.state || !NickMusic.hasMedia) return
-    val context = LocalContext.current
-    val uri = NickMusic.currentUri
-    val revision = NickLyrics.revision
-    //the launcher process may add a file while the game runs
-    var lines by remember(uri) { mutableStateOf<List<LyricLine>>(emptyList()) }
-    LaunchedEffect(uri, revision) {
-        lines = NickLyrics.load(context, uri)
-    }
+    if (!GameUiSettings.lyricsOn.state) return
+    NickPlaying.Watch()
+    if (!NickPlaying.active) return
+    val uri = NickPlaying.key
+    val lines = rememberLyrics()
     if (lines.isEmpty()) return
 
     var position by remember { mutableLongStateOf(0L) }
     var clock by remember { mutableLongStateOf(0L) }
-    val playing = NickMusic.isPlaying
+    val playing = NickPlaying.isPlaying
     val rain = GameUiSettings.lyricsRain.state
     val particles = GameUiSettings.lyricsParticles.state
     val lightning = GameUiSettings.lyricsLightning.state
 
     LaunchedEffect(playing, uri) {
-        position = NickMusic.position()
+        position = NickPlaying.position()
+        while (!playing) {
+            delay(500)
+            position = NickPlaying.position()
+        }
         while (playing) {
             withFrameMillis { clock = it }
-            position = NickMusic.position()
+            position = NickPlaying.position()
             //30 frames a second is smooth for text and leaves the GPU to the game
             delay(24)
         }

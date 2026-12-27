@@ -1,5 +1,7 @@
 package com.movtery.zalithlauncher.nickmusic
 
+import android.content.Intent
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -38,7 +40,8 @@ fun NickLyricsDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
     var pasted by remember { mutableStateOf("") }
     var note by remember { mutableStateOf<String?>(null) }
-    val uri = NickMusic.currentUri
+    NickPlaying.Watch()
+    val uri = NickPlaying.key
     val revision = NickLyrics.revision
     val count = remember(uri, revision) { NickLyrics.load(context, uri).size }
 
@@ -65,12 +68,35 @@ fun NickLyricsDialog(onDismiss: () -> Unit) {
         text = {
             LazyColumn(modifier = Modifier.heightIn(max = 260.dp)) {
                 item { Toggle("Show lyrics in game", GameUiSettings.lyricsOn) }
+                item { Toggle("Find lyrics automatically (LRCLIB)", GameUiSettings.lyricsOnline) }
+                item {
+                    Text(
+                        "LRCLIB lyrics are added by its users, not licensed by music publishers. " +
+                            "Songs need a proper title and artist."
+                    )
+                }
+                item {
+                    val allowed = NickPlaying.hasAccess(context)
+                    TextButton(onClick = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }.onFailure { note = "Open Android Settings and search for Notification access." }
+                    }) {
+                        Text(if (allowed) "Spotify / HiMelody connected \u2713" else "Connect Spotify / HiMelody")
+                    }
+                    if (!allowed) {
+                        Text("Turn on \"Nick Launcher music\". If it is greyed out: App info \u2192 \u22ee \u2192 Allow restricted settings.")
+                    }
+                }
                 item {
                     Text(
                         when {
                             uri.isEmpty() -> "Play a song to add its lyrics."
-                            count > 0 -> "${NickMusic.title}: $count synced lines"
-                            else -> "${NickMusic.title}: no lyrics yet. Add your own .lrc file."
+                            count > 0 -> "${NickPlaying.title}: $count synced lines"
+                            else -> "${NickPlaying.title}: no lyrics yet."
                         }
                     )
                 }
